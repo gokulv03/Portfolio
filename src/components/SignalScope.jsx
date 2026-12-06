@@ -44,8 +44,8 @@ export default function SignalScope() {
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
 
-    const GRID = 'rgba(150, 170, 175, 0.09)'
-    const GRID_HAIR = 'rgba(150, 170, 175, 0.045)'
+    const GRID = 'rgba(150, 155, 163, 0.09)'
+    const GRID_HAIR = 'rgba(150, 155, 163, 0.045)'
     const SIG = '#ffb020'
 
     const drawGraticule = () => {
@@ -65,7 +65,7 @@ export default function SignalScope() {
       for (let y = 0; y <= h; y += div) { ctx.moveTo(0, y); ctx.lineTo(w, y) }
       ctx.stroke()
       // centre axes, slightly brighter
-      ctx.strokeStyle = 'rgba(150, 170, 175, 0.16)'
+      ctx.strokeStyle = 'rgba(150, 155, 163, 0.16)'
       ctx.beginPath()
       ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2)
       ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h)

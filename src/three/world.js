@@ -40,11 +40,14 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
  * Everything is procedural (seeded, so it is the same board on every visit).
  * Static geometry is merged into a handful of draw calls.
  */
-const BG = 0x070a0c
-const FILL = 0x0a0e12
+// matte charcoal ground, slate line work; amber is kept for the signal itself
+// (the bus you ride, its pulses, the launch coils), not the whole board
+const BG = 0x0b0b0d
+const FILL = 0x121215
 const AMBER = 0xffb020
 const AMBER_BR = 0xffc65c
-const COOL = 0x93a7ab
+const COOL = 0x9ba0a8
+const SLATE_HI = 0xc6cad0
 
 /* the cruise: a gently winding lane running towards -z */
 const Z0 = 40
@@ -133,7 +136,7 @@ const ENERGY_GLSL = `
     eWave += uRipples[i].w * exp(-rd * rd);
   }
   float eNear = 1.0 - smoothstep(5.0, 40.0, distance(vWorldP, uCam));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.87, 0.62), clamp(eWave * 0.45, 0.0, 0.75));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.94, 0.97), clamp(eWave * 0.45, 0.0, 0.75));
   diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + eWave * 2.2 + eNear * 0.6)) * eLit;
 `
 
@@ -587,7 +590,7 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
   // lying on the horizon (and showing through the open floor as ground mist)
   const sky = new Mesh(keep(new SphereGeometry(700, 32, 16)), keep(new ShaderMaterial({
     side: BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { uBg: { value: new Color(BG) }, uGlow: { value: new Color(AMBER) }, uHaze: { value: 0 } },
+    uniforms: { uBg: { value: new Color(BG) }, uGlow: { value: new Color(0x5c6068) }, uHaze: { value: 0 } },
     vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
       uniform vec3 uBg; uniform vec3 uGlow; uniform float uHaze; varying vec3 vDir;
@@ -610,7 +613,7 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
   body.frustumCulled = false
   scene.add(body)
   if (board.fillWarm.length) {
-    const warm = new Mesh(geoOf(board.fillWarm), bodyMat(0x1d1406))
+    const warm = new Mesh(geoOf(board.fillWarm), bodyMat(0x17171b))
     warm.frustumCulled = false
     scene.add(warm)
   }
@@ -621,12 +624,12 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
 
   lines(board.grid, COOL, 0.07)
   lines(board.cool, COOL, 0.22)
-  lines(board.amber, AMBER, 0.4)
+  lines(board.amber, COOL, 0.34)
   lines(board.bus, AMBER, 0.62)
   lines(board.pins, COOL, 0.3)
   lines(board.silk, COOL, 0.3)
   lines(board.edgeCool, COOL, 0.62)
-  lines(board.edgeAmber, AMBER, 0.9)
+  lines(board.edgeAmber, SLATE_HI, 0.58)
 
   const glow = keep(glowTexture())
   const glowMat = (size, opts = {}) => energise(new PointsMaterial({
@@ -653,7 +656,7 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
       period: beacon ? 2.4 + rand() * 1.6 : 0.5 + rand() * 3,
       phase: rand() * 10,
       duty: beacon ? 0.16 : rand() < 0.35 ? 1 : 0.5,
-      warm: beacon || rand() < 0.75,
+      warm: beacon || rand() < 0.2,
     })
   }
   const ledGeo = geoOf(board.leds)
@@ -665,9 +668,9 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
     for (let i = 0; i < nLed; i++) {
       const p = ledPlan[i]
       const on = ((time + p.phase) % p.period) / p.period < p.duty ? 1 : 0.06
-      ledColor[i * 3] = (p.warm ? 1 : 0.62) * on
-      ledColor[i * 3 + 1] = (p.warm ? 0.69 : 0.72) * on
-      ledColor[i * 3 + 2] = (p.warm ? 0.13 : 0.75) * on
+      ledColor[i * 3] = (p.warm ? 1 : 0.84) * on
+      ledColor[i * 3 + 1] = (p.warm ? 0.69 : 0.87) * on
+      ledColor[i * 3 + 2] = (p.warm ? 0.13 : 0.92) * on
     }
     ledGeo.attributes.color.needsUpdate = true
   }
@@ -1017,7 +1020,7 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
 
     sky.position.copy(camera.position)
     // haze belongs to the low flight; from high above there is no horizon in view
-    sky.material.uniforms.uHaze.value = 0.085 * (1 - smooth(clamp01((P.y - 20) / 80)))
+    sky.material.uniforms.uHaze.value = 0.16 * (1 - smooth(clamp01((P.y - 20) / 80)))
     if (halo && useBloom) {
       // seen from above the copper is dense, so ease the glow off up there
       if (bloomOut) {

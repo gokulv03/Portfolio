@@ -7,15 +7,15 @@
 :root {
   color-scheme: dark;
 
-  --bg:   #070a0c;
-  --bg-2: #0a0e11;
+  --bg:   #0b0b0d;
+  --bg-2: #111114;
 
-  --t1: rgba(228, 236, 238, 0.95);
-  --t2: rgba(228, 236, 238, 0.56);
-  --t3: rgba(228, 236, 238, 0.34);
+  --t1: #ededef;
+  --t2: rgba(237, 237, 239, 0.58);
+  --t3: #8a8f98;
 
-  --line:   rgba(180, 200, 205, 0.12);
-  --line-2: rgba(180, 200, 205, 0.26);
+  --line:   rgba(190, 195, 203, 0.11);
+  --line-2: rgba(190, 195, 203, 0.24);
 
   /* amber signal — the single accent (reads as CRT/LED phosphor) */
   --sig:     #ffb020;
@@ -37,7 +37,8 @@ html, body, #root { width: 100%; min-height: 100%; }
 html { scroll-padding-top: 80px; }
 
 body {
-  background: var(--bg);
+  /* matte charcoal, with a faint lift of light at the top centre */
+  background: radial-gradient(ellipse 80% 55% at 50% 0%, #1c1c21 0%, var(--bg) 70%) fixed, var(--bg);
   color: var(--t1);
   font-family: var(--sans);
   font-weight: 400;
@@ -94,7 +95,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(115% 95% at 50% 50%, transparent 52%, rgba(7, 10, 12, 0.8) 100%);
+  background: radial-gradient(115% 95% at 50% 50%, transparent 52%, rgba(11, 11, 13, 0.8) 100%);
 }
 /* letterbox: cinema bars that close in while the world has the screen to
    itself (the landing and the launch). --bars is driven from world.js */
@@ -125,7 +126,7 @@ html.has-world :is(.about-intro, .about-mini, .about-stats, .skills-grid, .proj-
   position: absolute;
   inset: -1.5rem -2rem;
   z-index: -1;
-  background: rgba(7, 10, 12, 0.66);
+  background: rgba(11, 11, 13, 0.66);
   filter: blur(26px);
   pointer-events: none;
 }
@@ -134,7 +135,7 @@ html.has-world .contact-content::before {
   position: absolute;
   inset: -2rem -3rem;
   z-index: -1;
-  background: rgba(7, 10, 12, 0.72);
+  background: rgba(11, 11, 13, 0.72);
   filter: blur(42px);
   pointer-events: none;
 }
@@ -142,7 +143,7 @@ html.has-world .contact-blob { display: none; }
 html.has-world .proj-view-frame {
   background:
     radial-gradient(90% 80% at 50% 100%, rgba(255, 176, 32, 0.05), transparent 70%),
-    rgba(7, 10, 12, 0.84);
+    rgba(11, 11, 13, 0.84);
 }
 
 /* ── Typography helpers ── */
@@ -174,7 +175,7 @@ html.has-world .proj-view-frame {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
-  color: #0a0e11;
+  color: #0b0b0d;
   background: var(--sig);
   padding: 0.85rem 1.5rem;
   border-radius: var(--radius);
@@ -292,7 +293,7 @@ html.has-world .proj-view-frame {
     left: 50%; top: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    background: rgba(10, 14, 17, 0.72);
+    background: rgba(17, 17, 20, 0.72);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--line);
@@ -404,7 +405,7 @@ html.has-world .proj-view-frame {
   border-radius: var(--radius);
   background:
     radial-gradient(120% 140% at 50% 0%, rgba(255, 176, 32, 0.05), transparent 60%),
-    #060809;
+    #0d0d10;
   overflow: hidden;
   box-shadow:
     inset 0 0 60px rgba(0, 0, 0, 0.6),
@@ -556,7 +557,7 @@ html.is-booting { overflow: hidden; }
   flex-direction: column;
   gap: 1.1rem;
   font-size: clamp(1rem, 1.7vw, 1.18rem);
-  color: rgba(228, 236, 238, 0.74);
+  color: rgba(237, 237, 239, 0.76);
   max-width: 64ch;
 }
 .about-intro .w-strong { color: var(--t1); font-weight: 500; }
@@ -791,7 +792,7 @@ html.is-booting { overflow: hidden; }
   position: fixed;
   inset: 0;
   z-index: 5000;
-  background: rgba(4, 6, 7, 0.7);
+  background: rgba(6, 6, 8, 0.7);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   display: flex;
@@ -814,7 +815,7 @@ html.is-booting { overflow: hidden; }
   z-index: 5;
   width: 40px; height: 40px;
   border-radius: var(--radius);
-  background: rgba(10, 14, 17, 0.7);
+  background: rgba(17, 17, 20, 0.7);
   border: 1px solid var(--line);
   color: var(--t1);
   cursor: pointer;
@@ -1348,5 +1349,5 @@ html.is-personal body { background: #000; }
 
 /* ── Utilities ── */
 img, video, canvas { max-width: 100%; display: block; }
-::selection { background: var(--sig); color: #0a0e11; }
+::selection { background: var(--sig); color: #0b0b0d; }
 :focus-visible { outline: 2px solid var(--sig); outline-offset: 3px; border-radius: 2px; }

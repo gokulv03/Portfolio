@@ -88,7 +88,7 @@ export default function ProjectModal({ project, onClose }) {
             </motion.div>
             {p.mini && (
               <div className="pm-mini">
-                <Miniature kind={p.mini} fill={0x0a0e11} label={`3D model: ${p.title}`} />
+                <Miniature kind={p.mini} fill={0x111114} label={`3D model: ${p.title}`} />
               </div>
             )}
           </header>
