@@ -7,7 +7,7 @@
 :root {
   color-scheme: dark;
 
-  --bg:   #050506;
+  --bg:   #060607;
   --bg-2: #0b0b0c;
 
   --t1: #ededef;
@@ -37,7 +37,7 @@ html, body, #root { width: 100%; min-height: 100%; }
 html { scroll-padding-top: 80px; }
 
 body {
-  /* flat matte black: no sheen, no gradient. The grain is laid over it below */
+  /* the visible surface is the backdrop layer (see .backdrop) */
   background: var(--bg);
   color: var(--t1);
   font-family: var(--sans);
@@ -106,19 +106,29 @@ html.has-world .proj-view-frame {
     rgba(6, 6, 7, 0.84);
 }
 
-/* ── Grain: fine fixed speckle over the whole work page, so the black reads
-      as a matte, slightly rough surface rather than a smooth screen ── */
-body::after {
-  content: '';
+/* ── Backdrop (Backdrop.jsx): a dark studio backdrop rather than a screen.
+      Falls away to true black at the edges, a soft pool of light drifts
+      after the pointer, and a fine even grain gives it a matte surface. ── */
+.backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 0;
   pointer-events: none;
-  opacity: 0.09;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.12'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
-  background-size: 180px 180px;
+  --lx: 50%;
+  --ly: 30%;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 42%, #0d0d0f 0%, #08080a 48%, #020203 100%);
 }
-html.is-personal body::after { display: none; }
+.backdrop i { position: absolute; inset: 0; }
+.backdrop-light {
+  background: radial-gradient(42vmax circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.038), transparent 62%);
+}
+.backdrop-grain {
+  background-image: var(--grain);
+  background-size: var(--grain-size, 200px) var(--grain-size, 200px);
+  opacity: 0.55;
+}
+html.is-personal .backdrop { display: none; }
 
 /* ── Typography helpers ── */
 .section-title {

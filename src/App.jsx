@@ -5,6 +5,7 @@ import ScrollTrigger     from 'gsap/ScrollTrigger'
 import { useLenis }       from './hooks/useLenis'
 import Preloader         from './components/Preloader.jsx'
 import World             from './components/World.jsx'
+import Backdrop          from './components/Backdrop.jsx'
 import ScrollProgress    from './components/ScrollProgress.jsx'
 import Header            from './components/Header.jsx'
 import Hero              from './components/Hero.jsx'
@@ -101,6 +102,8 @@ export default function App() {
         <Personal ready={ready} onHome={() => navigate('home')} />
       ) : (
         <>
+          {/* the surface the page sits on: a dark studio backdrop */}
+          <Backdrop />
           {/* fixed measurement grid behind everything (see .grid-bg in index.css) */}
           <div className="grid-bg" aria-hidden="true" />
           {/* the 3D board the page flies through; replaces the flat grid when it loads */}
