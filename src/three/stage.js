@@ -521,7 +521,7 @@ const BUILDERS = {
  * screen, the tab is visible and motion is allowed.
  */
 export function createStage(canvas, {
-  kind = 'mcu', reduce = false, fill = 0x0b0b0d, accent = 0xffb020, threshold = 0.4,
+  kind = 'mcu', reduce = false, fill = 0x060607, accent = 0xffb020, threshold = 0.4,
 } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))

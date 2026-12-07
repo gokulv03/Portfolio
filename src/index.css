@@ -7,8 +7,8 @@
 :root {
   color-scheme: dark;
 
-  --bg:   #0b0b0d;
-  --bg-2: #111114;
+  --bg:   #050506;
+  --bg-2: #0b0b0c;
 
   --t1: #ededef;
   --t2: rgba(237, 237, 239, 0.58);
@@ -37,8 +37,8 @@ html, body, #root { width: 100%; min-height: 100%; }
 html { scroll-padding-top: 80px; }
 
 body {
-  /* matte charcoal, with a faint lift of light at the top centre */
-  background: radial-gradient(ellipse 80% 55% at 50% 0%, #1c1c21 0%, var(--bg) 70%) fixed, var(--bg);
+  /* flat matte black: no sheen, no gradient. The grain is laid over it below */
+  background: var(--bg);
   color: var(--t1);
   font-family: var(--sans);
   font-weight: 400;
@@ -95,7 +95,7 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(115% 95% at 50% 50%, transparent 52%, rgba(11, 11, 13, 0.8) 100%);
+  background: radial-gradient(115% 95% at 50% 50%, transparent 52%, rgba(6, 6, 7, 0.8) 100%);
 }
 html.has-world .grid-bg { opacity: 0; }
 
@@ -103,8 +103,22 @@ html.has-world .contact-blob { display: none; }
 html.has-world .proj-view-frame {
   background:
     radial-gradient(90% 80% at 50% 100%, rgba(255, 176, 32, 0.05), transparent 70%),
-    rgba(11, 11, 13, 0.84);
+    rgba(6, 6, 7, 0.84);
 }
+
+/* ── Grain: fine fixed speckle over the whole work page, so the black reads
+      as a matte, slightly rough surface rather than a smooth screen ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.4 -1.12'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  background-size: 180px 180px;
+}
+html.is-personal body::after { display: none; }
 
 /* ── Typography helpers ── */
 .section-title {
@@ -135,7 +149,7 @@ html.has-world .proj-view-frame {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
-  color: #0b0b0d;
+  color: #060607;
   background: var(--sig);
   padding: 0.85rem 1.5rem;
   border-radius: var(--radius);
@@ -253,7 +267,7 @@ html.has-world .proj-view-frame {
     left: 50%; top: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
-    background: rgba(17, 17, 20, 0.72);
+    background: rgba(11, 11, 12, 0.72);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--line);
@@ -365,7 +379,7 @@ html.has-world .proj-view-frame {
   border-radius: var(--radius);
   background:
     radial-gradient(120% 140% at 50% 0%, rgba(255, 176, 32, 0.05), transparent 60%),
-    #0d0d10;
+    #08080a;
   overflow: hidden;
   box-shadow:
     inset 0 0 60px rgba(0, 0, 0, 0.6),
@@ -775,7 +789,7 @@ html.is-booting { overflow: hidden; }
   z-index: 5;
   width: 40px; height: 40px;
   border-radius: var(--radius);
-  background: rgba(17, 17, 20, 0.7);
+  background: rgba(11, 11, 12, 0.7);
   border: 1px solid var(--line);
   color: var(--t1);
   cursor: pointer;
@@ -1309,5 +1323,5 @@ html.is-personal body { background: #000; }
 
 /* ── Utilities ── */
 img, video, canvas { max-width: 100%; display: block; }
-::selection { background: var(--sig); color: #0b0b0d; }
+::selection { background: var(--sig); color: #060607; }
 :focus-visible { outline: 2px solid var(--sig); outline-offset: 3px; border-radius: 2px; }

@@ -42,8 +42,8 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
  */
 // matte charcoal ground, slate line work; amber is kept for the signal itself
 // (the bus you ride, its pulses, the launch coils), not the whole board
-const BG = 0x0b0b0d
-const FILL = 0x121215
+const BG = 0x050506
+const FILL = 0x0e0e10
 const AMBER = 0xffb020
 const AMBER_BR = 0xffc65c
 const COOL = 0x9ba0a8
@@ -613,7 +613,7 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
   body.frustumCulled = false
   scene.add(body)
   if (board.fillWarm.length) {
-    const warm = new Mesh(geoOf(board.fillWarm), bodyMat(0x17171b))
+    const warm = new Mesh(geoOf(board.fillWarm), bodyMat(0x131316))
     warm.frustumCulled = false
     scene.add(warm)
   }
