@@ -844,13 +844,11 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
     const lens = along('lens')
 
     // letterbox: bars close in while the world has the screen to itself
-    const barKeys = [[0, 0]]
-    if (a1 > vh * 1.2) barKeys.push([a1 * 0.4, 0], [a1 * 0.58, 1], [a1 - 0.36 * vh, 1], [a1 - 0.06 * vh, 0])
-    if (launch) barKeys.push([i0 - 0.5 * vh, 0], [i0 - 0.2 * vh, 1], [i1 - 0.5 * vh, 1], [i1 - 0.2 * vh, 0])
-    barKeys.push([end, 0])
-    const glowKeys = [[0, 0.34], [a1 * 0.3, 0.42], [a1 * 0.85, 1], [about - 0.45 * vh, 1], [about + 0.1 * vh, 0.5]]
-    if (launch) glowKeys.push([i0 - 0.8 * vh, 0.5], [i0 - 0.35 * vh, 1], [i1 - 0.72 * vh, 1], [i1 - 0.3 * vh, 0.5])
-    glowKeys.push([a5 + 0.1 * vh, 0.5], [a5 + 0.8 * vh, 0.9], [end, 1])
+    // the world belongs to the opening dive only: it comes up behind the hero,
+    // takes the screen as the camera lands, then fades out for good, so every
+    // section after it sits on the plain matte page
+    const barKeys = [[0, 0], [end, 0]]
+    const glowKeys = [[0, 0.34], [a1 * 0.3, 0.42], [a1 * 0.85, 1], [a1 + 0.05 * vh, 1], [a1 + 0.75 * vh, 0], [end, 0]]
 
     journey = {
       a1, a5, end: Math.max(end, a5 + 1), tOf, weight,
@@ -1008,6 +1006,11 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
 
     const glowNow = journey.glow(sSmooth)
     if (Math.abs(glowNow - shown) > 0.004) { shown = glowNow; canvas.style.opacity = glowNow.toFixed(3) }
+    // faded out (everywhere after the dive): skip drawing altogether
+    if (glowNow < 0.003) {
+      if (shown !== 0) { shown = 0; canvas.style.opacity = '0' }
+      return
+    }
     if (bars) {
       const b = journey.bars(sSmooth)
       if (Math.abs(b - barsShown) > 0.003) { barsShown = b; bars.style.setProperty('--bars', b.toFixed(3)) }

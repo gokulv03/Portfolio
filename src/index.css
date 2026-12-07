@@ -97,48 +97,8 @@ body {
   inset: 0;
   background: radial-gradient(115% 95% at 50% 50%, transparent 52%, rgba(11, 11, 13, 0.8) 100%);
 }
-/* letterbox: cinema bars that close in while the world has the screen to
-   itself (the landing and the launch). --bars is driven from world.js */
-.letterbox { position: fixed; inset: 0; z-index: 900; pointer-events: none; }
-.letterbox i {
-  position: absolute;
-  left: 0; right: 0;
-  height: 8vh;
-  background: #020304;
-  transform: scaleY(var(--bars, 0));
-  will-change: transform;
-}
-.letterbox i:first-child { top: 0; transform-origin: 50% 0; }
-.letterbox i:last-child { bottom: 0; transform-origin: 50% 100%; }
-/* open air between profile and projects; only exists when the world does */
-.interlude { height: 0; }
-html.has-world .interlude { height: 90vh; }
 html.has-world .grid-bg { opacity: 0; }
 
-/* soft pools of shade behind the reading blocks, so copy stays crisp while
-   the board moves underneath */
-html.has-world :is(.about-intro, .about-mini, .about-stats, .skills-grid, .proj-index, .more-list, .edu-timeline) {
-  position: relative;
-  isolation: isolate;
-}
-html.has-world :is(.about-intro, .about-mini, .about-stats, .skills-grid, .proj-index, .more-list, .edu-timeline)::before {
-  content: '';
-  position: absolute;
-  inset: -1.5rem -2rem;
-  z-index: -1;
-  background: rgba(11, 11, 13, 0.66);
-  filter: blur(26px);
-  pointer-events: none;
-}
-html.has-world .contact-content::before {
-  content: '';
-  position: absolute;
-  inset: -2rem -3rem;
-  z-index: -1;
-  background: rgba(11, 11, 13, 0.72);
-  filter: blur(42px);
-  pointer-events: none;
-}
 html.has-world .contact-blob { display: none; }
 html.has-world .proj-view-frame {
   background:

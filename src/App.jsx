@@ -109,8 +109,6 @@ export default function App() {
             <Hero ready={ready} />
             <Marquee />
             <About />
-            {/* open air between sections: the world's launch tunnel plays here */}
-            <div className="interlude" aria-hidden="true" />
             <Projects />
             <Education />
             <Contact />

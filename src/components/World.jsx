@@ -103,8 +103,6 @@ export default function World({ ready }) {
       <div className={`world${on ? ' is-on' : ''}`} aria-hidden="true">
         <canvas ref={canvasRef} />
       </div>
-      {/* cinema bars; the world slides them in during its own beats */}
-      <div className="letterbox" ref={barsRef} aria-hidden="true"><i /><i /></div>
     </>
   )
 }
