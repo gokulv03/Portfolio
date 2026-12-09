@@ -2,10 +2,6 @@
  * heroScene — the whole first page drawn as one WebGL scene, so the camera
  * can move through it without anything going soft:
  *
- *   field    electromagnetic field lines of a dipole hidden inside the orb,
- *            drawn exactly (as contours of the stream function). The pointer
- *            is a second charge: the lines bend into it, and ripple when it
- *            moves fast.
  *   orb      polished obsidian with a crimson fresnel rim facing the light,
  *            the live signal glowing inside the glass, a thin corona, and a
  *            horizon that sinks its lower half into darkness.
@@ -15,9 +11,8 @@
  *            landscape flattens until every trace lies on one line, and the
  *            line fades as the page moves on.
  *
- * State is read every frame from refs the hero owns: `view` (grow, field,
- * dive), `light` (angle, near, horizon), `probe` (x) and `pointer`
- * ({ x, y, speed } in client px, or null). The orb's position and size come
+ * State is read every frame from refs the hero owns: `view` (grow, dive), `light` (angle, near, horizon), `probe` (x) and `pointer`
+ * ({ x, y } in client px, or null). The orb's position and size come
  * from an invisible anchor element, so CSS still lays it out.
  */
 const VERT = `#version 300 es
@@ -36,11 +31,9 @@ uniform float uNear;     // 0..1 pointer proximity
 uniform float uProbeX;   // 0..1 across the orb
 uniform float uHorizon;  // 0..1
 uniform float uGrow;     // 0..1 intro: the orb grows out of a point
-uniform float uField;    // 0..1 intro: the field spreads out from the orb
-uniform float uDive;     // 0..1 scroll
+uniform float uDive;
 uniform vec2 uMouse;     // canvas px (y up)
-uniform float uMouseOn;  // 0..1
-uniform float uRipple;   // 0..1, pointer speed
+uniform float uMouseOn;  // 0..1     // 0..1 scroll
 out vec4 outColor;
 
 const float TAU = 6.2831853;
@@ -68,35 +61,6 @@ float trace(vec2 q, float t, float w) {
   float y = 0.34 + 0.19 * wave(q.x, t);
   float d = abs(q.y - y);
   return exp(-d * d / (w * w));
-}
-vec2 perp(vec2 v) { return vec2(-v.y, v.x); }
-
-// ── the field: lines of a magnetic dipole hidden in the orb, drawn exactly
-// as contours of its flux function (r_max = r / sin^2 theta, spaced evenly in
-// log r_max so the loops nest like iron filings). The pointer pulls the field
-// toward itself like a second pole, and fast movement ripples it ──
-float fieldLines(vec2 s, vec2 C, float R, float t) {
-  vec2 m = uMouse - s;
-  float md = length(m);
-  float sig = 280.0 * uDpr;
-  vec2 q = s + m * uMouseOn * 0.34 * exp(-md * md / (sig * sig));
-  q += uRipple * uMouseOn * (m / max(md, 1.0)) * sin(md * 0.05 - t * 9.0) * 16.0 * uDpr * exp(-md / (200.0 * uDpr));
-  vec2 v = (q - C) / R;
-  float r = max(length(v), 1e-4);
-  float F = 3.0 * log(r) - 2.0 * log(abs(v.x) + 1e-4);
-  float f = F * 3.0 - t * 0.09;   // the loops slowly swell outward
-  float fw = max(fwidth(f), 1e-5);
-  float dist = abs(fract(f + 0.5) - 0.5) / fw; // canvas px
-  float line = exp(-dist * dist / (0.6 * uDpr * uDpr));
-  line *= smoothstep(0.7, 0.25, fw);  // where lines crowd into the poles, let them merge out
-  // and keep the bundles running up and down from the poles faint, so they
-  // never stripe the name
-  line *= mix(0.12, 1.0, smoothstep(0.1, 0.75, abs(v.x)));
-  float rs = length(s - C);
-  float near = exp(-max(rs - R, 0.0) / (R * 1.5));
-  float reveal = smoothstep(R * (1.0 + uField * 9.0), R * (1.0 + uField * 9.0) - 160.0 * uDpr, rs);
-  float bend = 1.0 + 1.5 * uMouseOn * exp(-md / (240.0 * uDpr));
-  return line * (0.06 + 0.24 * near) * reveal * bend;
 }
 
 // ── the orb at sphere coordinates p (radius 1); px = one pixel in those units
@@ -145,7 +109,7 @@ vec4 orb(vec2 p, float px, float t) {
     sph += CRIMSON * fres * lit * (0.62 + 0.6 * uNear);
     sph += HOT * pow(1.0 - z, 10.0) * lit * 0.12;
     // the horizon darkens the lower half but it stays solid, so whatever is
-    // behind it (the field) stays hidden
+    // behind it stays hidden
     float hz = mix(1.0, smoothstep(-0.78, 0.12, p.y), uHorizon);
     col = mix(col * hz, sph * hz, edge);
     alpha = mix(alpha * hz, 1.0, edge);
@@ -211,16 +175,14 @@ void main() {
   gZoom = zoom;
 
   vec4 scene = vec4(0.0);
-  // the field, fading as the dive begins
-  float fieldOn = uField * (1.0 - smoothstep(0.0, 0.16, d)) * uGrow;
-  if (fieldOn > 0.001) {
-    float fl = fieldLines(s, C, Rz, t) * fieldOn;
-    vec3 fc = mix(vec3(0.62, 0.6, 0.62), CRIMSON * 1.2, exp(-max(length(s - C) - Rz, 0.0) / (Rz * 0.9)));
-    scene = vec4(fc * fl, fl);
-  }
+  // the pointer is a drop of liquid glass (the backdrop bends the same way,
+  // see obsidian.js): the orb seen through it is drawn in toward its centre
+  vec2 dm = uMouse - s;
+  float lens = uMouseOn * (1.0 - smoothstep(0.0, 0.12, d)) * exp(-dot(dm, dm) / (0.02 * uRes.y * uRes.y));
+  vec2 sl = s + dm * lens * 0.42;
   // the orb over it
   if (uGrow > 0.0) {
-    vec4 o = orb((s - C) / Rz, 1.0 / Rz, t);
+    vec4 o = orb((sl - C) / Rz, 1.0 / Rz, t);
     scene = vec4(o.rgb + scene.rgb * (1.0 - o.a), o.a + scene.a * (1.0 - o.a));
   }
   // through the glass to the landscape
@@ -274,7 +236,7 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
   const U = {}
   for (const n of ['uRes', 'uDpr', 'uCenter', 'uRadius', 'uTime', 'uLight', 'uNear', 'uProbeX', 'uHorizon',
-    'uGrow', 'uField', 'uDive', 'uMouse', 'uMouseOn', 'uRipple']) U[n] = gl.getUniformLocation(prog, n)
+    'uGrow', 'uDive', 'uMouse', 'uMouseOn']) U[n] = gl.getUniformLocation(prog, n)
 
   let dpr = 1
   const resize = () => {
@@ -297,8 +259,8 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
   const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting })
   io.observe(canvas)
 
-  let raf = 0, last = performance.now(), time = 10, mouseOn = 0, drift = Math.atan2(-1, -1.3)
-  let mx = 0, my = 0
+  let raf = 0, last = performance.now(), time = 10, drift = Math.atan2(-1, -1.3)
+  let mx = 0, my = 0, mouseOn = 0
   const frame = (now) => {
     raf = requestAnimationFrame(frame)
     const dt = Math.min((now - last) / 1000, 0.05)
@@ -316,8 +278,6 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
     let ang
     if (typeof l.angle === 'number') ang = l.angle
     else { drift += dt * ((Math.PI * 2) / 52); ang = drift }
-    if (p) { mx = (p.x - cr.left) * sx; my = (cr.bottom - p.y) * sy }
-    mouseOn += ((p ? 1 : 0) - mouseOn) * (1 - Math.exp(-dt * 4))
     gl.uniform2f(U.uRes, canvas.width, canvas.height)
     gl.uniform1f(U.uDpr, dpr)
     gl.uniform2f(U.uCenter, cx, cy)
@@ -328,11 +288,11 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
     gl.uniform1f(U.uProbeX, probe?.current?.x ?? 0.5)
     gl.uniform1f(U.uHorizon, l.horizon ?? 1)
     gl.uniform1f(U.uGrow, v.grow)
-    gl.uniform1f(U.uField, v.field)
     gl.uniform1f(U.uDive, v.dive)
+    if (p) { mx = (p.x - cr.left) * sx; my = (cr.bottom - p.y) * sy }
+    mouseOn += ((p ? 1 : 0) - mouseOn) * (1 - Math.exp(-dt * 4))
     gl.uniform2f(U.uMouse, mx, my)
     gl.uniform1f(U.uMouseOn, mouseOn)
-    gl.uniform1f(U.uRipple, p?.ripple || 0)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
   raf = requestAnimationFrame(frame)

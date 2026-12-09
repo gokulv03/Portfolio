@@ -25,31 +25,26 @@ export default function Hero({ ready }) {
   const titleRef = useRef(null)
 
   // Shared with the WebGL scene (HeroScene), read every frame: no re-renders.
-  //   view    grow (intro), field (intro), dive (scroll)
+  //   view    grow (intro), dive (scroll)
   //   light   where the orb's light points, how near the pointer is, horizon
   //   probe   where across the orb the signal swells
-  //   pointer the mouse in client px plus how fast it moves, or null
-  const view = useRef({ grow: 0, field: 0, dive: 0 })
+  const view = useRef({ grow: 0, dive: 0 })
   const probe = useRef({ x: 0.5, near: 0 })
   const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0, horizon: 1 })
   const pointer = useRef(null)
   const [sceneFailed, setSceneFailed] = useState(false)
   const onSceneFail = useCallback(() => setSceneFailed(true), [])
 
-  // the intro: the orb grows out of the point the boot ends on, then its
-  // field spreads outward across the page
+  // the intro: the orb grows out of the point the boot ends on
   useEffect(() => {
     if (!ready) return
     const v = view.current
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      v.grow = 1; v.field = 1
+      v.grow = 1
       return
     }
-    const tw = [
-      gsap.to(v, { grow: 1, duration: 1.9, ease: 'expo.out' }),
-      gsap.to(v, { field: 1, duration: 2.8, delay: 0.55, ease: 'power2.out' }),
-    ]
-    return () => tw.forEach((t) => t.kill())
+    const tw = gsap.to(v, { grow: 1, duration: 1.9, ease: 'expo.out' })
+    return () => tw.kill()
   }, [ready])
 
   // Scroll scene. Wide screens: one continuous shot. The name flies past the
@@ -66,7 +61,7 @@ export default function Hero({ ready }) {
       gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
-          trigger: hero, start: 'top top', end: '+=240%',
+          trigger: hero, start: 'top top', end: '+=110%',
           pin: true, scrub: 0.8, invalidateOnRefresh: true,
         },
       })
@@ -105,20 +100,8 @@ export default function Hero({ ready }) {
     let angle = light.current.angle, near = 0, x = 0.5, raf = 0, last = performance.now(), visible = true
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
     io.observe(hero)
-    const state = { x: 0, y: 0, ripple: 0 }
-    let px = null, py = 0, pt = 0, speed = 0
-    const onMove = (e) => {
-      if (e.pointerType !== 'mouse') return
-      const now = performance.now()
-      if (px !== null && now > pt) {
-        const v = Math.hypot(e.clientX - px, e.clientY - py) / ((now - pt) / 1000)
-        speed = Math.max(speed, Math.min(v / 2600, 1))
-      }
-      px = e.clientX; py = e.clientY; pt = now
-      state.x = e.clientX; state.y = e.clientY
-      pointer.current = state
-    }
-    const onLeave = () => { pointer.current = null; px = null }
+    const onMove = (e) => { if (e.pointerType === 'mouse') pointer.current = { x: e.clientX, y: e.clientY } }
+    const onLeave = () => { pointer.current = null }
     const chars = [...title.querySelectorAll('.ht-char')]
     let offsets = [], frames = 0, lit = false
     const prev = chars.map(() => ({ lx: 9, ly: 9, li: -1 }))
@@ -149,9 +132,6 @@ export default function Hero({ ready }) {
       probe.current.x = x
       light.current.angle = angle
       light.current.near = near
-      // pointer speed decays into the field's ripple
-      speed *= Math.exp(-dt * 2.5)
-      state.ripple += (speed - state.ripple) * (1 - Math.exp(-dt * 6))
 
       // light the name; letter positions are re-measured every so often
       if (frames++ % 20 === 0) {
@@ -256,7 +236,7 @@ export default function Hero({ ready }) {
 
   return (
     <section className={`hero${ready ? ' is-ready' : ''}`} id="hero" ref={heroRef}>
-      {/* the orb, its field and the fly-through, drawn in one canvas */}
+      {/* the orb and the fly-through, drawn in one canvas */}
       {!sceneFailed && (
         <HeroScene anchor={orbRef} view={view} light={light} probe={probe} pointer={pointer} onFail={onSceneFail} />
       )}

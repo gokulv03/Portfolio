@@ -495,7 +495,7 @@ html.is-personal .backdrop { display: none; }
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse 46% 58% at 50% 46%, rgba(5, 6, 8, 0.92) 0%, rgba(5, 6, 8, 0.7) 45%, transparent 100%);
+  background: radial-gradient(ellipse 30% 50% at 50% 48%, rgba(5, 6, 8, 0.9) 0%, rgba(5, 6, 8, 0.6) 50%, transparent 100%);
 }
 /* the WebGL scene covers the hero (HeroScene.jsx) */
 .hero-scene {

@@ -24,6 +24,8 @@ precision highp float;
 uniform vec2 uRes;    // drawing buffer size
 uniform vec2 uMouse;  // pointer, 0..1, origin bottom left
 uniform float uMouseOn;
+uniform float uTime;
+uniform float uRipple;  // 0..1, how fast the pointer is moving
 in vec2 vUv;
 out vec4 outColor;
 
@@ -61,10 +63,20 @@ void main() {
   aspect = uRes.x / uRes.y;
   vec2 p = vec2(vUv.x * aspect, vUv.y);
 
-  float h = surface(p);
+  // the pointer is a drop of liquid glass sliding over the stone: the surface
+  // beneath it is drawn in toward its centre, as through a lens, and a quick
+  // movement leaves a ripple spreading out behind it
+  vec2 dm = vec2(uMouse.x * aspect, uMouse.y) - p;
+  float md = length(dm);
+  float lens = uMouseOn * exp(-md * md / 0.02);
+  vec2 sp = p + dm * lens * 0.42;
+  sp += (dm / max(md, 1e-3)) * sin(md * 58.0 - uTime * 13.0) * 0.006 * uRipple * uMouseOn * exp(-md * 4.5);
+
+  float h = surface(sp);
   float e = 1.5 / uRes.y;
-  vec2 grad = vec2(surface(p + vec2(e, 0.0)) - h, surface(p + vec2(0.0, e)) - h) / e;
-  vec3 n = normalize(vec3(-grad * 0.011, 1.0));
+  vec2 grad = vec2(surface(sp + vec2(e, 0.0)) - h, surface(sp + vec2(0.0, e)) - h) / e;
+  // under the drop the relief is magnified, so its ridges catch more light
+  vec3 n = normalize(vec3(-grad * (0.011 + 0.026 * lens), 1.0));
 
   // where the reflected ray meets the lights: the screen position, shifted
   // by the tilt of the surface (that shift is what bends the reflections)
@@ -82,7 +94,7 @@ void main() {
   vec2 mq = p - vec2(uMouse.x * aspect, uMouse.y) + bend * 1.2;
   float lamp = exp(-dot(mq, mq) * 26.0) * uMouseOn;
 
-  float light = key * 0.14 + fill * 0.07 + lamp * 0.13;
+  float light = key * 0.14 + fill * 0.07 + lamp * 0.13 * (1.0 + 0.8 * lens);
 
   // the glass: near black with a cool cast, a touch of depth in the dips
   vec3 col = vec3(0.012, 0.013, 0.017) * (0.85 + 0.3 * smoothstep(-1.0, 1.0, h * 0.6));
@@ -96,7 +108,9 @@ void main() {
   float glint = pow(max(dot(n, H), 0.0), 900.0);
   vec3 Hm = normalize(normalize(vec3((uMouse.x * aspect - p.x) * 1.6, uMouse.y - p.y, 0.7)) + vec3(0.0, 0.0, 1.0));
   float glintM = pow(max(dot(n, Hm), 0.0), 160.0) * uMouseOn * exp(-dot(mq, mq) * 3.0);
-  col += vec3(0.82, 0.88, 1.0) * glint * 0.06 + mix(vec3(0.85, 0.9, 1.0), vec3(0.95, 0.28, 0.33), shimmer * 0.55) * glintM * 0.16;
+  col += vec3(0.82, 0.88, 1.0) * glint * 0.06 + mix(vec3(0.85, 0.9, 1.0), vec3(0.95, 0.28, 0.33), shimmer * 0.55) * glintM * (0.16 + 0.3 * lens);
+  // the drop's edge catches the light: a faint refractive rim
+  col += mix(vec3(0.8, 0.85, 1.0), vec3(0.95, 0.3, 0.36), 0.35) * exp(-pow((md - 0.135) / 0.014, 2.0)) * 0.035 * uMouseOn;
 
   // the edges of the slab fall into darkness
   vec2 c = vUv - 0.5;
@@ -132,6 +146,8 @@ export function createObsidian(canvas) {
   const uRes = gl.getUniformLocation(prog, 'uRes')
   const uMouse = gl.getUniformLocation(prog, 'uMouse')
   const uMouseOn = gl.getUniformLocation(prog, 'uMouseOn')
+  const uTime = gl.getUniformLocation(prog, 'uTime')
+  const uRipple = gl.getUniformLocation(prog, 'uRipple')
 
   const SCALE = 0.6 // soft light only, so a reduced resolution never shows
   let dirty = true
@@ -150,9 +166,17 @@ export function createObsidian(canvas) {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const fine = window.matchMedia('(pointer: fine)').matches
   let tx = 0.62, ty = 0.55, x = tx, y = ty, on = 0, onTarget = 0
+  let speed = 0, ripple = 0, time = 0, lastMove = 0
   const onMove = (e) => {
-    tx = e.clientX / window.innerWidth
-    ty = 1 - e.clientY / window.innerHeight
+    const nx = e.clientX / window.innerWidth, ny = 1 - e.clientY / window.innerHeight
+    const now = performance.now()
+    if (lastMove && now > lastMove) {
+      const v = Math.hypot((nx - tx) * window.innerWidth, (ny - ty) * window.innerHeight) / ((now - lastMove) / 1000)
+      speed = Math.max(speed, Math.min(v / 2600, 1))
+    }
+    lastMove = now
+    tx = nx
+    ty = ny
     onTarget = 1
   }
   const onLeave = () => { onTarget = 0 }
@@ -170,10 +194,17 @@ export function createObsidian(canvas) {
     const k = 1 - Math.exp(-dt * 3)
     const nx = x + (tx - x) * k, ny = y + (ty - y) * k, non = on + (onTarget - on) * (1 - Math.exp(-dt * 2))
     if (Math.abs(nx - x) + Math.abs(ny - y) + Math.abs(non - on) > 0.0005) { x = nx; y = ny; on = non; dirty = true }
+    // the ripple: pointer speed decays into it, and it keeps the frame
+    // redrawing until it has settled
+    speed *= Math.exp(-dt * 2.5)
+    ripple += (speed - ripple) * (1 - Math.exp(-dt * 6))
+    if (ripple > 0.002) { time += dt; dirty = true }
     if (!dirty) return
     dirty = false
     gl.uniform2f(uMouse, x, y)
     gl.uniform1f(uMouseOn, on)
+    gl.uniform1f(uTime, time)
+    gl.uniform1f(uRipple, ripple)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
   }
 
