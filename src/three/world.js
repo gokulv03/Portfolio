@@ -849,7 +849,7 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
     // takes the screen as the camera lands, then fades out for good, so every
     // section after it sits on the plain matte page
     const barKeys = [[0, 0], [end, 0]]
-    const glowKeys = [[0, 0.34], [a1 * 0.3, 0.42], [a1 * 0.85, 1], [a1 + 0.05 * vh, 1], [a1 + 0.75 * vh, 0], [end, 0]]
+    const glowKeys = [[0, 0.16], [a1 * 0.3, 0.3], [a1 * 0.85, 1], [a1 + 0.05 * vh, 1], [a1 + 0.75 * vh, 0], [end, 0]]
 
     journey = {
       a1, a5, end: Math.max(end, a5 + 1), tOf, weight,

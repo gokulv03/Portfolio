@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
@@ -9,7 +9,15 @@ gsap.registerPlugin(ScrollTrigger)
 
 const NAME = ['Gokul', 'Vemulapalli']
 
+const nurembergTime = () =>
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' }).format(new Date())
+
 export default function Hero({ ready }) {
+  const [time, setTime] = useState(nurembergTime)
+  useEffect(() => {
+    const id = setInterval(() => setTime(nurembergTime()), 20000)
+    return () => clearInterval(id)
+  }, [])
   const heroRef = useRef(null)
   const contentRef = useRef(null)
   const scopeRef = useRef(null)
@@ -53,6 +61,9 @@ export default function Hero({ ready }) {
         },
       })
         .to(content, { xPercent: -10, autoAlpha: 0, duration: 0.26, ease: 'power1.in' }, 0)
+        // plain wrappers, so the dive never fights the intro's own fades
+        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.16, immediateRender: false }, 0)
+        .fromTo(hero.querySelector('.eclipse-wrap'), { autoAlpha: 1, scale: 1 }, { autoAlpha: 0, scale: 0.8, duration: 0.42, ease: 'power2.in', immediateRender: false }, 0.04)
         // explicit start: tweening from 'none' reads as brightness(0), which blacked the screen out
         .fromTo(screen, { scaleY: 1, filter: 'brightness(1)' }, { scaleY: 0.008, filter: 'brightness(2.4)', duration: 0.24, ease: 'power3.in', immediateRender: false }, 0.06)
         .to(screen, { scaleX: 0.004, duration: 0.12, ease: 'power3.in' }, 0.3)
@@ -186,6 +197,15 @@ export default function Hero({ ready }) {
         </div>
 
         <div className="hero-scope" ref={scopeRef}>
+          {/* a dark sphere with a thin crimson rim of light behind the scope */}
+          <div className="eclipse-wrap" aria-hidden="true">
+            <motion.i
+              className="eclipse"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.9 }}
+              transition={{ duration: 2.2, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
           <motion.div
             className="scope-tilt"
             style={{ rotateX, rotateY }}
@@ -197,6 +217,22 @@ export default function Hero({ ready }) {
             <i className="scope-off" aria-hidden="true" />
           </motion.div>
         </div>
+      </div>
+
+      {/* framing details, as on an instrument face or an editorial page */}
+      <div className="hero-frame">
+      <motion.div className="hero-corner hero-corner-tr" {...fade(0.9)}>
+        <span>Nürnberg, DE</span>
+        <span className="hero-corner-dim">{time} local</span>
+      </motion.div>
+      <motion.div className="hero-corner hero-corner-br" {...fade(1.05)}>
+        <i className="status-dot" aria-hidden="true" />
+        <span>Open to working student roles</span>
+      </motion.div>
+      <motion.a className="hero-corner hero-corner-bl" href="#about" onClick={scrollTo('#about')} {...fade(1.2)}>
+        <span className="scroll-cue" aria-hidden="true"><i /></span>
+        <span>Scroll</span>
+      </motion.a>
       </div>
     </section>
   )

@@ -542,6 +542,97 @@ html.is-personal .backdrop { display: none; }
   color: var(--t3);
 }
 .scope-labels span:first-child { color: var(--sig); }
+/* the eclipse (Hero.jsx): a dark sphere behind the scope, lit only along
+   one edge by a thin crimson rim, with a faint halo. The rim drifts round
+   very slowly. */
+.hero-scope { position: relative; }
+.eclipse-wrap { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.eclipse {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: min(118%, 640px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #060607 0%, #050506 62%, #040405 100%);
+  box-shadow:
+    inset 16px 12px 26px -14px rgba(242, 106, 120, 0.85),
+    inset 40px 30px 80px -40px rgba(196, 22, 44, 0.55),
+    -10px -8px 60px -18px rgba(196, 22, 44, 0.35),
+    0 0 140px -30px rgba(139, 13, 26, 0.45);
+  animation: eclipse-drift 48s linear infinite;
+}
+@keyframes eclipse-drift { to { rotate: 360deg; } }
+
+/* corner details (Hero.jsx) */
+.hero-corner {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--t2);
+  text-decoration: none;
+}
+.hero-corner-dim { color: var(--t3); }
+.hero-corner-tr { top: clamp(1.1rem, 3vw, 1.7rem); right: clamp(1.25rem, 4vw, 2.6rem); flex-direction: column; align-items: flex-end; gap: 0.35rem; }
+.hero-corner-br { bottom: clamp(1.4rem, 4vh, 2.4rem); right: clamp(1.25rem, 4vw, 2.6rem); }
+.hero-corner-bl { bottom: clamp(1.4rem, 4vh, 2.4rem); left: clamp(1.25rem, 4vw, 3rem); transition: color 0.3s; }
+.hero-corner-bl:hover { color: var(--t1); }
+/* a live status light */
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--sig);
+  box-shadow: 0 0 0 0 rgba(224, 58, 76, 0.6);
+  animation: status-pulse 2.4s ease-out infinite;
+}
+@keyframes status-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(224, 58, 76, 0.55); }
+  70%  { box-shadow: 0 0 0 9px rgba(224, 58, 76, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(224, 58, 76, 0); }
+}
+/* the scroll cue: the signature line, upright, with its point running down */
+.scroll-cue {
+  position: relative;
+  width: 1px; height: 44px;
+  background: linear-gradient(var(--line-2), transparent);
+  overflow: hidden;
+}
+.scroll-cue i {
+  position: absolute;
+  left: -3px; top: -8px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--sig-br) 40%, var(--sig) 62%, transparent 72%);
+  box-shadow: 0 0 10px 2px var(--sig-dim);
+  animation: scroll-run 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes scroll-run {
+  0%   { transform: translateY(0); opacity: 0; }
+  15%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(58px); opacity: 0; }
+}
+/* keep the eclipse inside the page edges */
+.hero { overflow-x: clip; }
+@media (max-width: 880px) {
+  .eclipse { width: 94%; }
+}
+@media (max-width: 720px) {
+  .hero-corner-tr, .hero-corner-bl { display: none; }
+  .hero-corner-br { bottom: auto; top: clamp(1.1rem, 3vw, 1.7rem); right: 1.25rem; font-size: 0.54rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eclipse, .status-dot, .scroll-cue i { animation: none; }
+}
+
 /* the last glowing point as the scope switches off (Hero.jsx dive) */
 .scope-tilt { position: relative; }
 .scope-off {
