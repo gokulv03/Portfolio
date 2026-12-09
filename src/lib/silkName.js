@@ -4,9 +4,8 @@
  *   surface  a slow, domain-warped height field, lit like fabric: soft diffuse
  *            folds, a tight specular highlight and a faint sheen at the edges
  *   colour   only where the pointer is: the cursor leaves a soft trail, and
- *            inside it the same folds turn iridescent (magenta, violet, blue,
- *            cyan, with the highlights staying white), fading back to silver
- *            a moment after it moves on
+ *            inside it the same folds warm to copper, amber and gold (the
+ *            site's accent), fading back to silver right behind it
  *
  * The letters themselves stay in the DOM (for layout, selection and screen
  * readers); this only paints over them. The text shape comes from drawing
@@ -62,12 +61,14 @@ float field(vec2 p, float t) {
   vec2 r = vec2(fbm(p + 1.1 * q + vec2(1.7, 9.2) + t * 0.03), fbm(p + 1.1 * q + vec2(8.3, 2.8)));
   return fbm(p * 0.7 + 0.9 * r);
 }
-// iridescent palette, cyclic: magenta, violet, electric blue, cyan
+// warm metal palette in the site's own amber, cyclic: deep copper, the
+// accent amber (#ffb020, as on the scope trace and buttons), bright gold,
+// pale champagne. Reads as the silver warming up under the cursor.
 vec3 iris(float t) {
-  vec3 c0 = vec3(1.00, 0.16, 0.56);
-  vec3 c1 = vec3(0.50, 0.20, 1.00);
-  vec3 c2 = vec3(0.10, 0.42, 1.00);
-  vec3 c3 = vec3(0.12, 0.86, 1.00);
+  vec3 c0 = vec3(0.62, 0.24, 0.07);
+  vec3 c1 = vec3(1.00, 0.69, 0.13);
+  vec3 c2 = vec3(1.00, 0.84, 0.44);
+  vec3 c3 = vec3(0.96, 0.90, 0.78);
   float x = fract(t) * 4.0;
   vec3 a = x < 1.0 ? c0 : x < 2.0 ? c1 : x < 3.0 ? c2 : c3;
   vec3 b = x < 1.0 ? c1 : x < 2.0 ? c2 : x < 3.0 ? c3 : c0;
@@ -98,9 +99,9 @@ void main() {
   vec3 silver = mix(lo, hi, smoothstep(0.28, 1.0, diff));
   silver += spec * 0.75 + sheen * 0.12;
 
-  // the same folds, iridescent; highlights stay white
-  vec3 hue = iris(h * 0.9 + n.x * 0.35 - n.y * 0.25 + uTime * 0.03);
-  vec3 film = hue * (0.2 + 0.95 * diff) + spec * 0.7 + sheen * hue * 0.35;
+  // the same folds in warm metal; highlights stay pale
+  vec3 hue = iris(h * 0.8 + n.x * 0.3 - n.y * 0.2 + uTime * 0.03);
+  vec3 film = hue * (0.22 + 0.92 * diff) + spec * vec3(1.0, 0.94, 0.84) * 0.75 + sheen * hue * 0.3;
 
   // the faintest remains of the fade (8-bit rounding never quite reaches zero)
   // are ignored, so nothing lingers once the cursor has gone
