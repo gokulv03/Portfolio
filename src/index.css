@@ -441,14 +441,49 @@ html.is-personal .backdrop { display: none; }
   color: transparent;
 }
 .hero-lede {
-  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+  font-size: clamp(0.92rem, 1.15vw, 1rem);
   color: var(--t2);
-  max-width: 50ch;
-  line-height: 1.65;
+  max-width: 66ch;
+  line-height: 1.7;
+  text-wrap: balance;
   margin-top: clamp(0.4rem, 1.4vh, 0.9rem);
 }
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; margin-top: 0.3rem; }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.8rem; margin-top: 0.3rem; }
+/* the second action is a quiet text link, not a second button */
+.hero-link {
+  position: relative;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--t2);
+  padding: 0.5rem 0;
+  transition: color 0.3s;
+}
+.hero-link::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0.25rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: right;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
+}
+.hero-link:hover { color: var(--t1); }
+.hero-link:hover::after { opacity: 0.8; animation: link-redraw 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes link-redraw { 0% { transform: scaleX(1); transform-origin: right; } 45% { transform: scaleX(0); transform-origin: right; } 55% { transform: scaleX(0); transform-origin: left; } 100% { transform: scaleX(1); transform-origin: left; } }
 
+/* a pool of true black around the orb and the name: the backdrop's smoke
+   stays at the edges and never greys the centre */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 46% 58% at 50% 46%, rgba(5, 6, 8, 0.92) 0%, rgba(5, 6, 8, 0.7) 45%, transparent 100%);
+}
 /* the orb */
 .orb-stage {
   position: absolute;

@@ -27,6 +27,7 @@ uniform float uPx;      // one canvas pixel, in sphere units
 uniform vec2 uLight;    // direction to the light in the screen plane (y up)
 uniform float uNear;    // 0..1, how close the pointer is
 uniform float uProbeX;  // 0..1 across the sphere: where the signal swells
+uniform float uHorizon; // 0..1: how far the lower half sinks into darkness
 in vec2 vUv;
 out vec4 outColor;
 
@@ -47,10 +48,10 @@ float wave(float x, float t) {
   float nx = x * 0.5 + 0.5;
   float swell = 1.0 + 0.95 * uNear * exp(-pow(nx - uProbeX, 2.0) / 0.035);
   float env = (0.62 + 0.24 * sin(nx * 3.14159 - t * 0.6)) * swell;
-  return (sin(nx * 18.85 - t * 2.1) + 0.34 * sin(nx * 47.1 - t * 3.1) + 0.05 * sin(nx * 144.5 + t * 5.0)) * env;
+  return (sin(nx * 18.85 - t * 2.1) + 0.3 * sin(nx * 47.1 - t * 3.1) + 0.018 * sin(nx * 144.5 + t * 5.0)) * env;
 }
 float trace(vec2 q, float t, float w) {
-  float y = 0.34 + 0.23 * wave(q.x, t);
+  float y = 0.34 + 0.19 * wave(q.x, t);
   float d = abs(q.y - y);
   return exp(-d * d / (w * w));
 }
@@ -67,7 +68,7 @@ void main() {
   float ang = atan(p.y, p.x);
   float streak = fbm(vec2(ang * 2.6, out_ * 5.0 - t * 0.12)) ;
   float side = 0.3 + 0.7 * pow(max(dot(normalize(p), L2), 0.0), 1.4);
-  float corona = (exp(-out_ * 9.0) * 0.55 + exp(-out_ * 28.0) * 0.7) * (0.55 + 0.9 * streak) * side;
+  float corona = (exp(-out_ * 9.0) * 0.4 + exp(-out_ * 28.0) * 0.5) * (0.55 + 0.9 * streak) * side;
   corona *= (1.0 + 0.6 * uNear) * smoothstep(0.985, 1.0, r);
   vec3 col = mix(vec3(0.45, 0.03, 0.08), CRIMSON * 1.15, exp(-out_ * 14.0)) * corona;
   float alpha = clamp(corona, 0.0, 1.0);
@@ -93,9 +94,9 @@ void main() {
     // the signal inside the glass: refracted, dimmer toward the edges
     vec2 q = p - n.xy * 0.16;
     float depth = 0.45 + 0.55 * z;
-    float sig = trace(q, t, 0.010) * 0.8 + trace(q, t, 0.05) * 0.26
+    float sig = trace(q, t, 0.008) * 0.62 + trace(q, t, 0.05) * 0.17
               + trace(q, t - 0.07, 0.03) * 0.16 + trace(q, t - 0.14, 0.04) * 0.08;
-    float hot = trace(q, t, 0.0045);
+    float hot = trace(q, t, 0.0035) * 0.7;
     // faint instrument marks behind it: the axis and two thin rings
     float axis = exp(-pow((q.y - 0.34) / 0.004, 2.0)) * 0.05;
     float rings = (exp(-pow((length(q) - 0.42) / 0.004, 2.0)) + exp(-pow((length(q) - 0.74) / 0.004, 2.0))) * 0.035;
@@ -104,13 +105,13 @@ void main() {
     // glass: a soft studio reflection, a sharp highlight and a crimson rim
     // a wide soft window reflection that shows the stone's ripples, and one
     // small crisp glint (no glossy blob)
-    float soft = smoothstep(0.86, 0.97, dot(n, H)) * 0.045;
+    float soft = smoothstep(0.9, 0.985, dot(n, H)) * 0.018;
     float spec = pow(max(dot(n, H), 0.0), 900.0) * 0.55;
     float fres = pow(1.0 - z, 3.2);
     float lit = 0.07 + 0.93 * pow(max(dot(normalize(p + 1e-4), L2) * 0.5 + 0.5, 0.0), 3.0);
     sph += vec3(0.86, 0.88, 0.95) * (soft + spec);
-    sph += CRIMSON * fres * lit * (0.8 + 0.7 * uNear);
-    sph += HOT * pow(1.0 - z, 10.0) * lit * 0.22;
+    sph += CRIMSON * fres * lit * (0.62 + 0.6 * uNear);
+    sph += HOT * pow(1.0 - z, 10.0) * lit * 0.12;
 
     col = mix(col, sph, edge);
     alpha = mix(alpha, 1.0, edge);
@@ -126,17 +127,20 @@ void main() {
   float ring = exp(-pow(dRing / (uPx * 1.1), 2.0)) * 0.2;
   bool front = pr.y < 0.0;
   float hide = (!front && r < 1.0) ? 0.0 : 1.0; // the far side passes behind the sphere
-  float th = t * 0.32;
+  float th = t * 0.22;
   vec2 sat = transpose(R) * vec2(ab.x * cos(th), ab.y * sin(th));
   bool satFront = sin(th) < 0.0;
   float satHide = (!satFront && length(sat) < 1.0) ? 0.0 : 1.0;
   float sd = length(p - sat);
-  float satGlow = (exp(-sd * sd / 0.0012) * 1.1 + exp(-sd * sd / 0.012) * 0.35) * satHide;
+  float satGlow = (exp(-sd * sd / 0.0008) * 0.8 + exp(-sd * sd / 0.008) * 0.2) * satHide;
   vec3 ringCol = vec3(0.85, 0.55, 0.58) * ring * hide;
   col += ringCol + mix(CRIMSON, HOT, exp(-sd * sd / 0.0004)) * satGlow;
   alpha = clamp(alpha + ring * hide + satGlow, 0.0, 1.0);
 
-  outColor = vec4(col, alpha);
+  // the horizon: below its middle the orb sinks into darkness, so it rises
+  // behind the name like a dark sun and the lettering stands on clean black
+  float hz = mix(1.0, smoothstep(-0.78, 0.12, p.y), uHorizon);
+  outColor = vec4(col * hz, alpha * hz);
 }`
 
 function compile(gl, type, src) {
@@ -163,7 +167,7 @@ export function createGlassOrb(canvas, { light, probe } = {}) {
   gl.enableVertexAttribArray(loc)
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
   const U = (n) => gl.getUniformLocation(prog, n)
-  const uTime = U('uTime'), uPx = U('uPx'), uLight = U('uLight'), uNear = U('uNear'), uProbeX = U('uProbeX')
+  const uTime = U('uTime'), uPx = U('uPx'), uLight = U('uLight'), uNear = U('uNear'), uProbeX = U('uProbeX'), uHorizon = U('uHorizon')
 
   const resize = () => {
     // layout size, not the on-screen box: the dive scales the orb
@@ -204,6 +208,7 @@ export function createGlassOrb(canvas, { light, probe } = {}) {
     // screen angles have y pointing down; the shader's y points up
     gl.uniform2f(uLight, Math.cos(a), -Math.sin(a))
     gl.uniform1f(uNear, l?.near || 0)
+    gl.uniform1f(uHorizon, l?.horizon || 0)
     gl.uniform1f(uProbeX, probe?.current?.x ?? 0.5)
     gl.uniform1f(uTime, time)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)

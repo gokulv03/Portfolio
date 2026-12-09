@@ -62,6 +62,8 @@ export default function Hero({ ready }) {
         },
       })
         .fromTo(content, { y: 0, autoAlpha: 1 }, { y: 60, autoAlpha: 0, duration: 0.24, ease: 'power1.in', immediateRender: false }, 0)
+        // the orb climbs out of its horizon as the dive begins
+        .fromTo(light.current, { horizon: 1 }, { horizon: 0, duration: 0.14, immediateRender: false }, 0.02)
         .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.16, immediateRender: false }, 0)
         // explicit start values: tweening a filter from 'none' reads as brightness(0)
         .fromTo(shrink, { scale: 1, filter: 'brightness(1)' }, { scale: 0.012, filter: 'brightness(1.9)', duration: 0.4, ease: 'power3.in', immediateRender: false }, 0.06)
@@ -87,7 +89,7 @@ export default function Hero({ ready }) {
   // brightens as it nears, and the signal swells under it. With no mouse
   // nearby the light drifts slowly round on its own.
   const probe = useRef({ x: 0.5, near: 0 })
-  const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0 })
+  const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0, horizon: 1 })
   const pointer = useRef(null)
   useEffect(() => {
     const hero = heroRef.current
@@ -253,7 +255,7 @@ export default function Hero({ ready }) {
           <a className="btn-solid" href="#contact" onClick={scrollTo('#contact')}>
             Get in touch
           </a>
-          <a className="btn-line" href="#projects" onClick={scrollTo('#projects')}>
+          <a className="hero-link" href="#projects" onClick={scrollTo('#projects')}>
             View work <span aria-hidden="true">↓</span>
           </a>
         </motion.div>
