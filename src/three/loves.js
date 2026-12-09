@@ -1,12 +1,14 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, BoxGeometry, CylinderGeometry,
   SphereGeometry, TorusGeometry, Vector2, Vector3, Color, WebGLRenderTarget, HalfFloatType,
+  CatmullRomCurve3,
 } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
+import { carAt } from '../lib/race.js'
 
 /**
  * Scenes for the personal page ("Made in Bengaluru"). Same drawing style as
@@ -120,7 +122,93 @@ function buildCricket(k, C) {
   }
 }
 
-const BUILDERS = { cricket: buildCricket }
+/* ── Formula 1: an original circuit, drawn as its two edges, with 44 (red)
+      and 16 (yellow) racing one lap over scroll and trading the lead. ── */
+function buildF1(k, C) {
+  const g = new Group()
+  const dim = k.line(COOL, 0.3)
+  const cool = k.line(COOL, 0.7)
+
+  const ctrl = [
+    [-1.9, 0.78], [-0.2, 0.82], [1.4, 0.84], [1.95, 0.56], [2.02, 0.05],
+    [1.62, -0.24], [1.02, -0.14], [0.6, -0.44], [0.76, -0.86], [0.3, -1.06],
+    [-0.62, -0.92], [-1.08, -0.46], [-1.5, -0.66], [-2.06, -0.38], [-2.22, 0.3],
+  ]
+  const curve = new CatmullRomCurve3(ctrl.map(([x, z]) => new Vector3(x, 0, z)), true, 'centripetal')
+  const N = 420
+  const pts = curve.getSpacedPoints(N)
+  const W = 0.075
+  const edgeL = [], edgeR = [], kerb = []
+  const side = (i) => {
+    const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N]
+    const tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1
+    return [-tz / l, tx / l]
+  }
+  for (let i = 0; i < N; i++) {
+    const [nx, nz] = side(i), [mx, mz] = side(i + 1)
+    const p0 = pts[i], p1 = pts[i + 1]
+    edgeL.push(p0.x + nx * W, 0, p0.z + nz * W, p1.x + mx * W, 0, p1.z + mz * W)
+    edgeR.push(p0.x - nx * W, 0, p0.z - nz * W, p1.x - mx * W, 0, p1.z - mz * W)
+  }
+  g.add(k.lines(edgeL, cool))
+  g.add(k.lines(edgeR, cool))
+  // kerbs: short ticks on the outside where the track bends hardest
+  for (let i = 0; i < N; i += 4) {
+    const a = side(i), b = side(i + 6)
+    const bend = a[0] * b[1] - a[1] * b[0]
+    if (Math.abs(bend) < 0.3) continue
+    const s = bend > 0 ? -1 : 1
+    const p0 = pts[i]
+    kerb.push(p0.x + a[0] * W * s, 0, p0.z + a[1] * W * s, p0.x + a[0] * (W + 0.05) * s, 0, p0.z + a[1] * (W + 0.05) * s)
+  }
+  g.add(k.lines(kerb, k.line(C.acc, 0.35)))
+  // start / finish: a chequered strip across the track
+  {
+    const [nx, nz] = side(0)
+    const q = []
+    for (let j = -3; j < 3; j++) {
+      const a = (j / 3) * W, b = ((j + 1) / 3) * W
+      if ((j + 3) % 2) continue
+      q.push(pts[0].x + nx * a, 0.002, pts[0].z + nz * a, pts[0].x + nx * b, 0.002, pts[0].z + nz * b)
+    }
+    g.add(k.lines(q, k.line(0xffffff, 0.9)))
+    g.add(k.lines([pts[0].x + nx * W, 0, pts[0].z + nz * W, pts[0].x - nx * W, 0, pts[0].z - nz * W], dim))
+  }
+
+  const cars = [
+    { no: 44, color: new Color(C.acc) },
+    { no: 16, color: new Color(C.alt) },
+  ].map((c) => ({
+    ...c,
+    dot: place(g, k.mesh(new SphereGeometry(0.045, 14, 10), k.solid(c.color.getHex(), 1))),
+    trail: dynLines(k, g, 60),
+  }))
+  const at = (u, out) => curve.getPointAt(((u % 1) + 1) % 1, out)
+  const p0 = new Vector3(), p1 = new Vector3()
+
+  g.scale.setScalar(0.95)
+  return {
+    group: g,
+    view: { yaw: -0.18, pitch: 0, dist: 7.6, target: [0, 0, -0.1], h: 0.78, z: 0.62 },
+    update(t, p) {
+      cars.forEach((c, ci) => {
+        const u = carAt(p, c.no) + 0.004 * Math.sin(t * 1.5 + ci)
+        at(u, c.dot.position)
+        c.dot.position.y = 0.03
+        c.trail.begin()
+        const len = 0.1 * Math.min(1, p * 12)
+        for (let i = 0; i < 56; i++) {
+          at(u - (len * i) / 56, p0)
+          at(u - (len * (i + 1)) / 56, p1)
+          c.trail.seg(p0.x, 0.03, p0.z, p1.x, 0.03, p1.z, c.color, 1 - i / 56, 1 - (i + 1) / 56)
+        }
+        c.trail.end()
+      })
+    },
+  }
+}
+
+const BUILDERS = { cricket: buildCricket, f1: buildF1 }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
@@ -185,7 +273,7 @@ export function createLoveScene(canvas, { kind, colors, reduce = false }) {
     composer.setSize(w, h)
     camera.aspect = w / h
     const dist = view.dist * Math.max(1, 1.25 / camera.aspect)
-    camera.position.set(0, dist * 0.42, dist * 0.9)
+    camera.position.set(0, dist * (view.h ?? 0.42), dist * (view.z ?? 0.9))
     camera.lookAt(target)
     camera.updateProjectionMatrix()
     if (!running) draw()

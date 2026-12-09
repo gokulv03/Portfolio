@@ -4,6 +4,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger'
 import Decode from './Decode.jsx'
 import SigLine from './SigLine.jsx'
 import LoveScene from './LoveScene.jsx'
+import { gap, lapTime, LAP_SECONDS } from '../lib/race.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -17,14 +18,17 @@ gsap.registerPlugin(ScrollTrigger)
 const ACCENTS = {
   bengaluru: { '--sig': '#9b74e2', '--sig-br': '#cbb2f6', '--sig-mid': '#ab8aee' }, // jacaranda
   rcb:       { '--sig': '#e3283a', '--sig-br': '#ff7480', '--sig-mid': '#e2333f' }, // red and gold
+  ferrari:   { '--sig': '#e8251b', '--sig-br': '#ff6e5e', '--sig-mid': '#ef3b2c' }, // rosso corsa
   home:      { '--sig': '#efcf9f', '--sig-br': '#fff1db', '--sig-mid': '#efcf9f' }, // candle light
 }
 const CRICKET = { acc: 0xe3283a, gold: 0xd9a944 }
+const F1 = { acc: 0xe8251b, alt: 0xffcf1f }
 
 export default function Personal({ ready, onHome }) {
   const rootRef = useRef(null)
   const cricketRef = useRef(null)
   const volleyRef = useRef(null)
+  const f1Ref = useRef(null)
 
   useEffect(() => {
     const root = rootRef.current
@@ -55,6 +59,7 @@ export default function Personal({ ready, onHome }) {
           onUpdate: (self) => {
             el.style.setProperty('--p', self.progress.toFixed(4))
             if (el.dataset.scene === 'cricket') cricketRef.current?.setProgress(self.progress)
+            if (el.dataset.scene === 'f1') race(el, self.progress)
           },
         })
       })
@@ -90,6 +95,17 @@ export default function Personal({ ready, onHome }) {
       ;['--sig', '--sig-br', '--sig-mid'].forEach((k) => html.style.removeProperty(k))
     }
   }, [])
+
+  // the F1 readout: lap clock, gap, and which number leads
+  const race = (el, p) => {
+    f1Ref.current?.setProgress(p)
+    const g = gap(p)
+    const lead = g >= 0 ? '44' : '16'
+    if (el.dataset.lead !== lead) el.dataset.lead = lead
+    el.querySelector('.f1-clock').textContent = lapTime(p)
+    el.querySelector('.f1-gap').textContent = `+${(Math.abs(g) * LAP_SECONDS).toFixed(3)}`
+    el.querySelector('.f1-lead').textContent = lead
+  }
 
   const home = (e) => { e.preventDefault(); onHome() }
 
@@ -158,6 +174,41 @@ export default function Personal({ ready, onHome }) {
             <path d="M -15 0 Q 0 -8 15 0 M -8 -13 Q 2 0 -8 13 M 8 -13 Q -2 0 8 13" />
           </g>
         </svg>
+      </section>
+
+      {/* Formula 1: Ferrari, 44 and 16 */}
+      <section className="lv-ch lv-f1" data-acc="ferrari" data-scene="f1" data-lead="44">
+        <div className="lv-sticky">
+          <div className="f1-nums" aria-hidden="true">
+            <span className="f1-n f1-44">44</span>
+            <span className="f1-n f1-16">16</span>
+          </div>
+          <LoveScene
+            ref={f1Ref}
+            kind="f1"
+            colors={F1}
+            className="lv-scene"
+            label="Two cars, 44 and 16, racing a lap of a circuit"
+          />
+          <div className="lv-copy">
+            <span className="lv-tag">Formula 1</span>
+            <h2 className="lv-title">Seeing red on <em>Sundays</em></h2>
+            <p className="lv-text">
+              Formula 1 came later, and it came in red. Ferrari, with two drivers I would watch anywhere:
+            </p>
+            <ul className="f1-drivers">
+              <li><i className="f1-dot is-44" />Lewis Hamilton <span>44</span></li>
+              <li><i className="f1-dot is-16" />Charles Leclerc <span>16</span></li>
+            </ul>
+          </div>
+          <div className="f1-board" aria-hidden="true">
+            <span className="f1-label">Lap 1</span>
+            <span className="f1-clock">0:00.000</span>
+            <span className="f1-label">Leader</span>
+            <span className="f1-lead">44</span>
+            <span className="f1-gap">+0.000</span>
+          </div>
+        </div>
       </section>
 
       {/* People: family and friends */}
