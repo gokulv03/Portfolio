@@ -7,7 +7,7 @@
 :root {
   color-scheme: dark;
 
-  --bg:   #060607;
+  --bg:   #050608;
   --bg-2: #0b0b0c;
 
   --t1: #ededef;
@@ -106,9 +106,10 @@ html.has-world .proj-view-frame {
     rgba(6, 6, 7, 0.84);
 }
 
-/* ── Backdrop (Backdrop.jsx): a dark studio backdrop rather than a screen.
-      Falls away to true black at the edges, a soft pool of light drifts
-      after the pointer, and a fine even grain gives it a matte surface. ── */
+/* ── Backdrop (Backdrop.jsx): obsidian. Volcanic glass: deep black with a
+      faint cool undertone, a smooth polished face, flow bands that show
+      only where the light catches them, and a glassy highlight that drifts
+      after the pointer with the faintest violet and green at its rim. ── */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -117,16 +118,33 @@ html.has-world .proj-view-frame {
   --lx: 50%;
   --ly: 30%;
   background:
-    radial-gradient(ellipse 75% 65% at 50% 42%, #0d0d0f 0%, #08080a 48%, #020203 100%);
+    radial-gradient(ellipse 80% 70% at 48% 40%, #0c0d10 0%, #08090b 46%, #030304 100%);
 }
 .backdrop i { position: absolute; inset: 0; }
-.backdrop-light {
-  background: radial-gradient(42vmax circle at var(--lx) var(--ly), rgba(255, 255, 255, 0.038), transparent 62%);
+/* a broad, still reflection across the glass */
+.backdrop-sheen {
+  background:
+    linear-gradient(118deg, transparent 18%, rgba(190, 205, 235, 0.022) 34%, rgba(190, 205, 235, 0.008) 44%, transparent 58%);
 }
-.backdrop-grain {
-  background-image: var(--grain);
-  background-size: var(--grain-size, 200px) var(--grain-size, 200px);
-  opacity: 0.55;
+/* flow banding: barely there in the dark, clearer under the light */
+.backdrop-flow {
+  background-image: var(--flow);
+  background-size: cover;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  -webkit-mask-image: radial-gradient(48vmax circle at var(--lx) var(--ly), #000 0%, rgba(0, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0.03) 100%);
+          mask-image: radial-gradient(48vmax circle at var(--lx) var(--ly), #000 0%, rgba(0, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0.03) 100%);
+}
+.backdrop.has-flow .backdrop-flow { opacity: 0.07; }
+/* the glassy highlight, with a hint of colour at its rim */
+.backdrop-light {
+  background:
+    radial-gradient(30vmax circle at var(--lx) var(--ly),
+      rgba(215, 225, 245, 0.05) 0%,
+      rgba(215, 225, 245, 0.022) 34%,
+      rgba(140, 110, 230, 0.014) 52%,
+      rgba(70, 170, 150, 0.009) 64%,
+      transparent 78%);
 }
 html.is-personal .backdrop { display: none; }
 

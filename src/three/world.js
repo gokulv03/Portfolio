@@ -42,7 +42,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
  */
 // matte charcoal ground, slate line work; amber is kept for the signal itself
 // (the bus you ride, its pulses, the launch coils), not the whole board
-const BG = 0x050506
+const BG = 0x050608
 const FILL = 0x0e0e10
 const AMBER = 0xffb020
 const AMBER_BR = 0xffc65c
