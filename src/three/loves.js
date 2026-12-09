@@ -9,6 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
 import { carAt, leaderAt, MONZA, CORNERS, SECTORS, SPEED_TRAP } from '../lib/race.js'
+import { SHOTS, FIELD, chaseAt, RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
 
 /**
  * Scenes for the personal page ("Made in Bengaluru"). Same drawing style as
@@ -20,104 +21,214 @@ import { carAt, leaderAt, MONZA, CORNERS, SECTORS, SPEED_TRAP } from '../lib/rac
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1)
 const lerp = (a, b, t) => a + (b - a) * t
 
-/* ── Cricket: a ball bowled down the pitch, bouncing once and taking the
-      middle stump; the bails fly. Red ball, gold seam and bails. ── */
+/* ── Cricket: an imagined chase drawn as a wagon wheel. The ground from
+      above (rope, 30-yard circle, pitch); each shot flies from the bat and
+      stays drawn as a spoke: fours along the grass in red, sixes over the
+      rope in gold, the rest in white. Field positions are labelled by the
+      page from the points in `markers`. ── */
 function buildCricket(k, C) {
   const g = new Group()
-  const cool = k.line(COOL, 0.75)
   const dim = k.line(COOL, 0.26)
-  const gold = new Color(C.gold)
+  const cool = k.line(COOL, 0.6)
+  const RX = 2.35, RZ = 1.85
+  const B = new Vector3(0, 0.02, 0.32) // the batter, at the near end
 
-  // pitch, with the bowling and popping creases at both ends
-  place(g, k.part(new BoxGeometry(4.6, 0.03, 0.8), dim), 0, -0.016, 0)
-  const cr = []
-  for (const s of [-1, 1]) {
-    cr.push(s * 1.95, 0.002, -0.42, s * 1.95, 0.002, 0.42)
-    cr.push(s * 1.62, 0.002, -0.62, s * 1.62, 0.002, 0.62)
+  // boundary rope, and the 30-yard circle as dashes
+  const ring = (rx, rz, n, dash) => {
+    const out = []
+    for (let i = 0; i < n; i++) {
+      if (dash && i % 2) continue
+      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2
+      out.push(Math.cos(a0) * rx, 0, Math.sin(a0) * rz, Math.cos(a1) * rx, 0, Math.sin(a1) * rz)
+    }
+    return out
   }
-  g.add(k.lines(cr, dim))
+  g.add(k.lines(ring(RX, RZ, 160, false), cool))
+  g.add(k.lines(ring(RX * 0.5, RZ * 0.52, 90, true), dim))
+  // the pitch and its creases
+  place(g, k.part(new BoxGeometry(0.16, 0.012, 0.78), dim), 0, 0, 0)
+  g.add(k.lines([-0.12, 0.008, 0.3, 0.12, 0.008, 0.3, -0.12, 0.008, -0.3, 0.12, 0.008, -0.3], dim))
+  const stumps = []
+  for (const z of [-0.36, 0.36]) for (const x of [-0.018, 0, 0.018]) stumps.push(x, 0, z, x, 0.09, z)
+  g.add(k.lines(stumps, k.line(C.gold, 0.8)))
+  // the batter: a small gold point at the crease
+  place(g, k.mesh(new SphereGeometry(0.035, 12, 8), k.solid(C.gold, 1)), B.x, 0.05, B.z)
 
-  // stumps: each in a group at its base, so it can tilt from the ground
-  const stumpSet = (x, mat) => [-0.09, 0, 0.09].map((z) => {
-    const s = place(g, new Group(), x, 0, z)
-    place(s, k.part(new CylinderGeometry(0.024, 0.024, 0.72, 4), mat), 0, 0.36, 0)
-    return s
+  const dir = (a) => [Math.sin((a * Math.PI) / 180), -Math.cos((a * Math.PI) / 180)]
+  // distance from the batter to the rope along a direction (ellipse)
+  const toRope = (dx, dz) => {
+    let lo = 0, hi = 4
+    for (let i = 0; i < 24; i++) {
+      const m = (lo + hi) / 2
+      const x = B.x + dx * m, z = B.z + dz * m
+      if ((x * x) / (RX * RX) + (z * z) / (RZ * RZ) < 1) lo = m; else hi = m
+    }
+    return lo
+  }
+  // each shot's flight, as a function of u in 0..1
+  const flights = SHOTS.map((s) => {
+    const [dx, dz] = dir(s.a)
+    const rope = toRope(dx, dz)
+    const len = s.r === 6 ? rope * 1.12 : s.r === 4 ? rope * 0.99 : rope * (s.r === 2 ? 0.72 : 0.5)
+    const h = s.r === 6 ? 0.95 : 0
+    return {
+      runs: s.r,
+      at: (u, out) => out.set(B.x + dx * len * u, 0.02 + h * 4 * u * (1 - u), B.z + dz * len * u),
+    }
   })
-  const target = stumpSet(-1.95, cool)
-  stumpSet(1.95, dim)
-  place(g, k.part(new BoxGeometry(0.02, 0.02, 0.18), dim), 1.95, 0.73, 0)
+  const colorOf = (r) => (r === 6 ? new Color(C.gold) : r === 4 ? new Color(C.acc) : new Color(0xd8d4cc))
+  const spokes = dynLines(k, g, SHOTS.length * 28)
+  const ball = place(g, k.mesh(new SphereGeometry(0.04, 12, 8), k.solid(C.acc, 1)))
+  const landed = place(g, k.mesh(new TorusGeometry(0.06, 0.006, 4, 32), k.solid(C.gold, 1)))
+  landed.rotation.x = Math.PI / 2
+  const a = new Vector3(), b = new Vector3()
 
-  const goldSolid = k.solid(C.gold, 1)
-  const bails = [-0.045, 0.045].map((z) => place(g, k.mesh(new BoxGeometry(0.022, 0.022, 0.09), goldSolid), -1.95, 0.732, z))
+  // field position labels sit just inside the rope
+  const markers = FIELD.map((f) => {
+    const [dx, dz] = dir(f.a)
+    const m = toRope(dx, dz) * 0.8
+    return new Vector3(B.x + dx * m, 0, B.z + dz * m)
+  })
 
-  // the ball: red, with a gold seam, spinning as it goes
-  const ball = place(g, new Group())
-  const ballMat = k.solid(C.acc, 1)
-  ball.add(k.mesh(new SphereGeometry(0.075, 20, 14), ballMat))
-  const seam = k.mesh(new TorusGeometry(0.077, 0.006, 4, 40), k.solid(C.gold, 1))
-  seam.rotation.y = Math.PI / 2
-  ball.add(seam)
-
-  const trail = dynLines(k, g, 36)
-  const red = new Color(C.acc)
-
-  // release, bounce, the top of the stumps
-  const R = [1.75, 1.05, 0.06], B = [-0.5, 0.075, 0.01], H = [-1.95, 0.5, 0]
-  const at = (p, out) => {
-    if (p < 0.12) { out.set(...R); return }
-    if (p < 0.58) {
-      const u = (p - 0.12) / 0.46
-      out.set(lerp(R[0], B[0], u), lerp(R[1], B[1], Math.pow(u, 1.7)), lerp(R[2], B[2], u))
-      return
-    }
-    if (p < 0.8) {
-      const u = (p - 0.58) / 0.22
-      out.set(lerp(B[0], H[0], u), B[1] + (H[1] - B[1]) * Math.sin((u * Math.PI) / 2), lerp(B[2], H[2], u))
-      return
-    }
-    const u = (p - 0.8) / 0.2
-    out.set(H[0] - u * 0.9, H[1] + u * 0.25 - u * u * 0.5, H[2] + u * 0.35)
-  }
-  const pos = new Vector3()
-  const prev = new Vector3()
-
-  g.scale.setScalar(0.92)
+  g.scale.setScalar(0.95)
   return {
     group: g,
-    view: { yaw: -0.42, pitch: 0, dist: 7.2, target: [0, 0.25, 0] },
+    markers,
+    view: { yaw: 0, pitch: 0, dist: 8.2, target: [0, 0, 0.05], h: 0.86, z: 0.5 },
     update(t, p) {
+      const { i, u } = chaseAt(p)
+      spokes.begin()
+      for (let j = 0; j <= i; j++) {
+        const f = flights[j]
+        const upto = j === i ? u : 1
+        const c = colorOf(f.runs)
+        const segs = 26
+        for (let q = 0; q < segs; q++) {
+          const u0 = q / segs, u1 = (q + 1) / segs
+          if (u0 >= upto) break
+          f.at(u0, a); f.at(Math.min(u1, upto), b)
+          const bright = j === i ? 1 : 0.55
+          spokes.seg(a.x, a.y, a.z, b.x, b.y, b.z, c, bright * (0.35 + 0.65 * u0), bright * (0.35 + 0.65 * u1))
+        }
+      }
+      spokes.end()
+      const live = i >= 0 && u < 1
+      ball.visible = live
+      if (live) flights[i].at(u, ball.position)
+      landed.visible = i >= 0 && u >= 1
+      if (landed.visible) {
+        flights[i].at(1, landed.position)
+        landed.position.y = 0.01
+        landed.scale.setScalar(1 + 0.3 * Math.sin(t * 4))
+      }
+    },
+  }
+}
+
+/* ── Volleyball: one rally on a line-drawn court. Their serve comes over,
+      we pass, set and spike it into their floor; the ball leaves a trail,
+      the player who touches it lights up, the hitter jumps, and the floor
+      ripples where the point lands. ── */
+function buildVolley(k, C) {
+  const g = new Group()
+  const dim = k.line(COOL, 0.26)
+  const cool = k.line(COOL, 0.65)
+  const L = 2.25, Wd = 1.12
+
+  // court, centre line, attack lines
+  g.add(k.lines([
+    -L, 0, -Wd, L, 0, -Wd, L, 0, -Wd, L, 0, Wd, L, 0, Wd, -L, 0, Wd, -L, 0, Wd, -L, 0, -Wd,
+  ], cool))
+  g.add(k.lines([0, 0, -Wd, 0, 0, Wd, -0.75, 0, -Wd, -0.75, 0, Wd, 0.75, 0, -Wd, 0.75, 0, Wd], dim))
+  // net: posts, top band, mesh
+  const top = 0.6, bot = 0.32
+  g.add(k.lines([0, 0, -Wd - 0.12, 0, top + 0.04, -Wd - 0.12, 0, 0, Wd + 0.12, 0, top + 0.04, Wd + 0.12], cool))
+  g.add(k.lines([0, top, -Wd - 0.12, 0, top, Wd + 0.12], k.line(0xffffff, 0.9)))
+  const mesh = []
+  for (let z = -Wd; z <= Wd + 1e-6; z += 0.1) mesh.push(0, bot, z, 0, top, z)
+  for (let y = bot; y <= top + 1e-6; y += 0.07) mesh.push(0, y, -Wd, 0, y, Wd)
+  g.add(k.lines(mesh, k.line(COOL, 0.16)))
+
+  // players: rings on the floor; ours in the accent, theirs dim
+  const spots = [[-1.45, -0.3], [-0.28, 0.22], [-0.32, -0.78], [-1.5, 0.6], [-0.4, 0.75], [-1.7, -0.75]]
+  const them = [[2.15, 0.55], [0.4, -0.55], [0.45, 0.2], [0.42, 0.8], [1.5, -0.4], [1.55, 0.6]]
+  const ours = spots.map(([x, z]) => {
+    const mat = k.solid(C.acc, 0.5)
+    const r = place(g, k.mesh(new TorusGeometry(0.07, 0.007, 4, 28), mat), x, 0.01, z)
+    r.rotation.x = Math.PI / 2
+    return { r, mat }
+  })
+  them.forEach(([x, z]) => {
+    const r = place(g, k.mesh(new TorusGeometry(0.07, 0.006, 4, 28), k.solid(COOL, 0.35)), x, 0.01, z)
+    r.rotation.x = Math.PI / 2
+  })
+
+  const ball = place(g, new Group())
+  ball.add(k.mesh(new SphereGeometry(0.05, 16, 12), k.solid(C.ball, 1)))
+  const band = k.mesh(new TorusGeometry(0.052, 0.005, 4, 32), k.solid(C.acc, 1))
+  ball.add(band)
+  const trail = dynLines(k, g, 80)
+  const trailC = new Color(C.ball)
+  const ripple = place(g, k.mesh(new TorusGeometry(0.1, 0.006, 4, 40), k.solid(C.ball, 1)))
+  ripple.rotation.x = Math.PI / 2
+  const ripple2 = place(g, k.mesh(new TorusGeometry(0.1, 0.006, 4, 40), k.solid(C.ball, 1)))
+  ripple2.rotation.x = Math.PI / 2
+
+  const flight = (r, u, out) => {
+    const [x0, y0, z0] = r.from, [x1, y1, z1] = r.to
+    // the spike drives down in a slight curve; the rest are lobs
+    const lift = r.peak ? (r.peak - Math.max(y0, y1)) * 4 * u * (1 - u) : -0.12 * 4 * u * (1 - u)
+    out.set(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + lift, z0 + (z1 - z0) * u)
+  }
+  const pos = new Vector3(), q0 = new Vector3(), q1 = new Vector3()
+  const at = (pp, out) => {
+    const { i, u } = rallyAt(pp)
+    if (i < 0) return out.set(...RALLY[0].from)
+    if (i >= RALLY.length) return out.set(...RALLY[RALLY.length - 1].to)
+    return flight(RALLY[i], u, out)
+  }
+  const markers = [...RALLY.map((r) => new Vector3(...r.from)), new Vector3(...RALLY[RALLY.length - 1].to)]
+  const hitter = ours[2]
+
+  g.scale.setScalar(0.98)
+  return {
+    group: g,
+    markers,
+    view: { yaw: 0, pitch: 0, dist: 7.6, target: [0, 0.2, 0], h: 0.6, z: 0.82 },
+    update(t, p) {
+      const { i } = rallyAt(p)
       at(p, pos)
       ball.position.copy(pos)
-      ball.rotation.z = -t * 7
-      ballMat.opacity = p < 0.12 ? 0.35 + 0.65 * (p / 0.12) : 1 - smooth(0.9, 1, p) * 0.7
+      ball.rotation.set(t * 3, t * 5, 0)
 
       trail.begin()
-      if (p > 0.13) {
-        let last = null
-        for (let i = 0; i <= 30; i++) {
-          const q = p - i * 0.011
-          if (q < 0.12) break
-          at(q, prev)
-          if (last) trail.seg(last.x, last.y, last.z, prev.x, prev.y, prev.z, red, 1 - (i - 1) / 30, 1 - i / 30)
-          last = last || new Vector3()
-          last.copy(prev)
-        }
+      for (let n = 0; n < 70; n++) {
+        const a0 = p - n * 0.0035, a1 = p - (n + 1) * 0.0035
+        if (a1 < RALLY[0].start) break
+        at(a0, q0); at(a1, q1)
+        trail.seg(q0.x, q0.y, q0.z, q1.x, q1.y, q1.z, trailC, 1 - n / 70, 1 - (n + 1) / 70)
       }
       trail.end()
 
-      // impact: the middle stump goes back, the off stump wobbles, bails fly
-      const hit = smooth(0.79, 0.93, p)
-      target[1].rotation.z = hit * 0.55
-      target[0].rotation.z = hit * 0.18
-      target[0].rotation.x = -hit * 0.12
-      target[2].rotation.x = hit * 0.08
-      const b = clamp01((p - 0.79) / 0.21)
-      bails.forEach((bail, i) => {
-        const side = i ? 1 : -1
-        bail.position.set(-1.95 - b * 0.75, Math.max(0.732 + 1.25 * b - 1.6 * b * b, 0.012), side * (0.045 + b * 0.45))
-        bail.rotation.set(b * 6 * side, b * 4, b * 9)
+      // the player on the ball lights up; the hitter jumps for the spike
+      ours.forEach((o, n) => {
+        const on = (i === 1 && n === 0) || (i === 2 && n === 1) || (i === 3 && n === 2)
+        o.mat.opacity = on ? 1 : 0.45
+        o.r.scale.setScalar(on ? 1.35 : 1)
       })
-      goldSolid.color.copy(gold).multiplyScalar(1 + 0.6 * hit * (1 - b))
+      const jump = smooth(0.5, 0.6, p) * (1 - smooth(0.64, 0.72, p))
+      hitter.r.position.y = 0.01 + jump * 0.5
+
+      const hit = clamp01((p - POINT_AT) / 0.25)
+      const end = RALLY[RALLY.length - 1].to
+      ripple.visible = ripple2.visible = p >= POINT_AT
+      ripple.position.set(end[0], 0.01, end[2])
+      ripple2.position.set(end[0], 0.01, end[2])
+      ripple.scale.setScalar(1 + hit * 4)
+      ripple.material.opacity = 1 - hit
+      const h2 = clamp01(hit * 1.6 - 0.3)
+      ripple2.scale.setScalar(1 + h2 * 2.5)
+      ripple2.material.opacity = (1 - h2) * 0.7
     },
   }
 }
@@ -241,7 +352,7 @@ function buildF1(k, C) {
   }
 }
 
-const BUILDERS = { cricket: buildCricket, f1: buildF1 }
+const BUILDERS = { cricket: buildCricket, volley: buildVolley, f1: buildF1 }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })

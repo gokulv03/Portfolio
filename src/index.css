@@ -1731,28 +1731,6 @@ html.is-personal body { background: #050505; }
   transform: translateY(-50%);
 }
 
-/* the 18: a huge outlined numeral behind the pitch that fills from the
-   ground up as the ball is bowled */
-.lv-18 {
-  position: absolute;
-  right: 5vw;
-  top: 50%;
-  transform: translateY(-52%);
-  font-family: var(--name);
-  font-size: min(44vw, 80vh);
-  line-height: 0.8;
-  letter-spacing: -0.04em;
-  color: transparent;
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--sig) 38%, transparent);
-  background: linear-gradient(to top,
-    color-mix(in srgb, var(--sig) 20%, transparent) calc(var(--p, 0) * 100%),
-    transparent calc(var(--p, 0) * 100%));
-  -webkit-background-clip: text;
-  background-clip: text;
-  pointer-events: none;
-  user-select: none;
-}
-
 /* what they said: each line arrives as the ball travels */
 .lv-quotes {
   margin-top: 1.2rem;
@@ -1782,41 +1760,46 @@ html.is-personal body { background: #050505; }
 .lv-q2 { --in: clamp(0, (var(--p, 0) - 0.52) * 6, 1); }
 .lv-q { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 12px)); }
 
-/* volleyball: a ball's arc over the net, drawn as you pass */
-.lv-volley {
-  min-height: 90vh;
-  display: grid;
-  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(2rem, 6vw, 6rem);
-  padding: 10vh var(--pad);
+/* field positions (cricket): names only, dim until the ball goes there */
+.lv-pin.lv-field em {
+  position: static;
+  margin: -0.6em 0 0 0;
+  transform: translateX(-50%);
+  opacity: 0.4;
+  color: var(--t2);
 }
-.vb-court { width: 100%; height: auto; overflow: visible; }
-.vb-floor { stroke: var(--t3); stroke-width: 1; opacity: 0.5; }
-.vb-post { stroke: var(--t3); stroke-width: 1.5; }
-.vb-net {
-  fill: none;
-  stroke: var(--t3);
-  stroke-width: 1;
-  stroke-dasharray: 2 4;
+.lv-pin.lv-field.is-on em {
+  opacity: 1;
+  transform: translateX(-50%);
+  color: #fff;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--sig) 80%, transparent);
 }
-.vb-band { stroke: var(--t1); stroke-width: 2; }
-.vb-arc {
-  fill: none;
-  stroke: var(--sig);
-  stroke-width: 1.4;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--sig) 70%, transparent));
-}
-.vb-ball circle { fill: #0a0a0a; stroke: var(--t1); stroke-width: 1.5; }
-.vb-ball path { fill: none; stroke: var(--sig-br); stroke-width: 1.2; }
-.vb-ball { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sig) 60%, transparent)); }
+.lv-pin.lv-field.is-flip em, .lv-pin.lv-field.is-flip.is-on em { transform: translateX(-50%); }
+
+/* rally touches (volleyball): appear as they happen, stay dim once past */
+.lv-touch { opacity: 0; transition: opacity 0.35s; }
+.lv-touch.is-on, .lv-touch.is-past { opacity: 1; }
+.lv-touch.is-past b { opacity: 0.5; }
+.lv-touch.is-past em { opacity: 0.45; transform: none; }
+.lv-point.is-on b { background: #ffd23f; border-color: #ffd23f; box-shadow: 0 0 16px 3px rgba(255, 210, 63, 0.5); }
+
+/* the chase and set scoreboards share the timing board's look */
+.cr-board .cr-note, .cr-board .cr-bat { grid-row: 1; }
+.cr-bat { text-align: right; color: var(--sig-br); }
+.cr-need { font-size: 1.05rem; text-align: right; color: var(--t1); }
+.cr-score, .cr-boundaries { font-size: 0.82rem; text-align: right; color: var(--t2); }
+.cr-boundaries b { font-weight: 500; color: var(--t1); }
+.lv-cricket[data-won="1"] .cr-need { color: #d9a944; text-shadow: 0 0 14px rgba(217, 169, 68, 0.45); }
+.vb-score { font-size: 1.6rem; text-align: right; letter-spacing: 0.02em; transition: color 0.4s; }
+.lv-volley[data-won="1"] .vb-score { color: #ffd23f; text-shadow: 0 0 16px rgba(255, 210, 63, 0.4); }
+.lv-volley[data-won="1"] .vb-state { color: var(--sig-br); }
 
 /* Formula 1 at Monza: the track with its corners labelled, a timing board,
    and the drivers' numbers; the leader's number fills */
-.f1-stage { right: -2vw; }
+.lv-stage { right: -2vw; }
 .lv-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
-.f1-marks { position: absolute; inset: 0; pointer-events: none; }
-.f1-mark {
+.lv-marks { position: absolute; inset: 0; pointer-events: none; }
+.lv-mark {
   position: absolute;
   left: 0; top: 0;
   display: flex;
@@ -1826,7 +1809,7 @@ html.is-personal body { background: #050505; }
   white-space: nowrap;
   will-change: transform;
 }
-.f1-corner b {
+.lv-pin b {
   display: grid;
   place-items: center;
   min-width: 1.35rem;
@@ -1841,7 +1824,7 @@ html.is-personal body { background: #050505; }
   color: var(--t2);
   transition: color 0.3s, border-color 0.3s, box-shadow 0.3s, background 0.3s;
 }
-.f1-corner em {
+.lv-pin em {
   position: absolute;
   left: 0.95rem;
   top: 50%;
@@ -1855,15 +1838,15 @@ html.is-personal body { background: #050505; }
   transform: translateX(-4px);
   transition: opacity 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.f1-corner.is-on b {
+.lv-pin.is-on b {
   color: #0a0a0a;
   background: var(--sig-br);
   border-color: var(--sig-br);
   box-shadow: 0 0 14px 2px color-mix(in srgb, var(--sig) 55%, transparent);
 }
-.f1-corner.is-on em { opacity: 1; transform: none; }
-.f1-corner.is-flip em { left: auto; right: 0.95rem; transform: translateX(4px); }
-.f1-corner.is-flip.is-on em { transform: none; }
+.lv-pin.is-on em { opacity: 1; transform: none; }
+.lv-pin.is-flip em { left: auto; right: 0.95rem; transform: translateX(4px); }
+.lv-pin.is-flip.is-on em { transform: none; }
 .f1-sec, .f1-note {
   font-size: 0.52rem;
   letter-spacing: 0.2em;
@@ -1915,7 +1898,7 @@ html.is-personal body { background: #050505; }
 .f1-stats dd i { font-size: 0.8em; color: var(--sig-br); }
 
 /* timing board, bottom right, like a broadcast graphic stripped bare */
-.f1-board {
+.lv-board {
   position: absolute;
   right: var(--pad);
   bottom: clamp(1.5rem, 6vh, 3.5rem);
@@ -1933,7 +1916,7 @@ html.is-personal body { background: #050505; }
   font-variant-numeric: tabular-nums;
   color: var(--t1);
 }
-.f1-label { font-size: 0.54rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t3); }
+.lv-label { font-size: 0.54rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t3); }
 .f1-clock { font-size: 1.05rem; text-align: right; }
 .f1-split { font-size: 0.78rem; text-align: right; color: var(--t3); transition: color 0.3s; }
 .f1-split.is-done { color: var(--t1); }
@@ -1961,13 +1944,11 @@ html.is-personal body { background: #050505; }
 @media (max-width: 880px) {
   .lv-sticky { align-items: flex-start; padding-top: 13vh; }
   .lv-scene { top: auto; bottom: 3vh; width: 100vw; height: 46vh; transform: none; }
-  .lv-18 { right: 50%; top: auto; bottom: 6vh; transform: translateX(50%); font-size: min(78vw, 44vh); }
   .lv-quotes { margin-top: 0.4rem; }
-  .lv-volley { grid-template-columns: 1fr; }
-  .f1-stage { right: 0; }
-  .f1-stats, .f1-corner em, .f1-note { display: none; }
-  .f1-board { right: var(--pad); bottom: calc(5.6rem + env(safe-area-inset-bottom)); padding: 0.6rem 0.8rem; }
-  .f1-board .f1-label:nth-of-type(n+2):not(:last-of-type), .f1-split { display: none; }
+  .lv-stage { right: 0; }
+  .f1-stats, .lv-pin em, .f1-note { display: none; }
+  .lv-board { right: var(--pad); bottom: calc(5.6rem + env(safe-area-inset-bottom)); padding: 0.6rem 0.8rem; }
+  .lv-board .lv-label:nth-of-type(n+2):not(:last-of-type), .f1-split { display: none; }
   .lv-f1 .lv-scene { bottom: 14vh; height: 40vh; }
 }
 @media (prefers-reduced-motion: reduce) {

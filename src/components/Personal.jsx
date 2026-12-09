@@ -5,6 +5,7 @@ import Decode from './Decode.jsx'
 import SigLine from './SigLine.jsx'
 import LoveScene from './LoveScene.jsx'
 import { gap, lapTime, leaderAt, LAP_SECONDS, CORNERS, SECTORS } from '../lib/race.js'
+import { SHOTS, FIELD, chaseAt, fieldFor, RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -18,11 +19,13 @@ gsap.registerPlugin(ScrollTrigger)
 const ACCENTS = {
   bengaluru: { '--sig': '#9b74e2', '--sig-br': '#cbb2f6', '--sig-mid': '#ab8aee' }, // jacaranda
   rcb:       { '--sig': '#e3283a', '--sig-br': '#ff7480', '--sig-mid': '#e2333f' }, // red and gold
+  court:     { '--sig': '#3f7bff', '--sig-br': '#9cbcff', '--sig-mid': '#5b8eff' }, // volleyball blue
   ferrari:   { '--sig': '#e8251b', '--sig-br': '#ff6e5e', '--sig-mid': '#ef3b2c' }, // rosso corsa
   home:      { '--sig': '#efcf9f', '--sig-br': '#fff1db', '--sig-mid': '#efcf9f' }, // candle light
 }
 const CRICKET = { acc: 0xe3283a, gold: 0xd9a944 }
 const F1 = { acc: 0xe8251b, alt: 0xffcf1f }
+const VOLLEY = { acc: 0x3f7bff, ball: 0xffd23f }
 
 export default function Personal({ ready, onHome }) {
   const rootRef = useRef(null)
@@ -30,6 +33,8 @@ export default function Personal({ ready, onHome }) {
   const volleyRef = useRef(null)
   const f1Ref = useRef(null)
   const marksRef = useRef(null)
+  const crMarks = useRef(null)
+  const vbMarks = useRef(null)
 
   useEffect(() => {
     const root = rootRef.current
@@ -59,37 +64,20 @@ export default function Personal({ ready, onHome }) {
           end: 'bottom bottom',
           onUpdate: (self) => {
             el.style.setProperty('--p', self.progress.toFixed(4))
-            if (el.dataset.scene === 'cricket') cricketRef.current?.setProgress(self.progress)
+            if (el.dataset.scene === 'cricket') chase(el, self.progress)
+            if (el.dataset.scene === 'volley') rally(el, self.progress)
             if (el.dataset.scene === 'f1') race(el, self.progress)
           },
         })
       })
 
-      // volleyball: the ball's arc over the net, drawn as you pass
-      const v = volleyRef.current
-      if (v) {
-        const path = v.querySelector('.vb-arc')
-        const ball = v.querySelector('.vb-ball')
-        const len = path.getTotalLength()
-        path.style.strokeDasharray = `${len}`
-        const place = (p) => {
-          path.style.strokeDashoffset = `${len * (1 - p)}`
-          const pt = path.getPointAtLength(len * p)
-          ball.setAttribute('transform', `translate(${pt.x} ${pt.y}) rotate(${p * 540})`)
-        }
-        place(reduce ? 1 : 0)
-        if (!reduce) {
-          ScrollTrigger.create({
-            trigger: v,
-            start: 'top 75%',
-            end: 'bottom 45%',
-            scrub: 0.6,
-            onUpdate: (self) => place(self.progress),
-          })
-        }
-      }
     }, root)
 
+    // the scoreboards start from their first frame
+    root.querySelectorAll('.lv-ch').forEach((el) => {
+      if (el.dataset.scene === 'cricket') chase(el, 0)
+      if (el.dataset.scene === 'volley') rally(el, 0)
+    })
     ScrollTrigger.refresh()
     return () => {
       ctx.revert()
@@ -111,7 +99,7 @@ export default function Personal({ ready, onHome }) {
     const bounds = [0, ...SECTORS, 1]
     el.querySelectorAll('.f1-split').forEach((s, i) => {
       const done = u >= bounds[i + 1] - 0.0005
-      s.textContent = done ? ((bounds[i + 1] - bounds[i]) * LAP_SECONDS).toFixed(3) : '\u2014'
+      s.textContent = done ? ((bounds[i + 1] - bounds[i]) * LAP_SECONDS).toFixed(3) : '—'
       s.classList.toggle('is-done', done)
     })
     const marks = marksRef.current?.children
@@ -122,16 +110,50 @@ export default function Personal({ ready, onHome }) {
       CORNERS.forEach((c, i) => marks[i].classList.toggle('is-on', i === on))
     }
   }
-  // the labels ride on points the scene projects to the screen each frame
-  const placeMarks = (pts) => {
-    const marks = marksRef.current?.children
-    if (!marks) return
-    const edge = marksRef.current.clientWidth - 190
+  // labels ride on points the scenes project to the screen each frame
+  const placer = (ref) => (pts) => {
+    const box = ref.current
+    if (!box) return
+    const marks = box.children
+    const edge = box.clientWidth - 190
     pts.forEach(([x, y], i) => {
       const m = marks[i]
       if (!m) return
       m.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
       m.classList.toggle('is-flip', x > edge)
+    })
+  }
+  const placeMarks = placer(marksRef)
+  const placeCricket = placer(crMarks)
+  const placeVolley = placer(vbMarks)
+
+  // the chase: scoreboard, and the field position the ball is going to
+  const chase = (el, p) => {
+    cricketRef.current?.setProgress(p)
+    const c = chaseAt(p)
+    el.querySelector('.cr-need').textContent = c.won ? 'Won' : `${c.need} off ${c.left}`
+    el.querySelector('.cr-score').textContent = `${c.runs}`
+    el.querySelector('.cr-4s').textContent = c.fours
+    el.querySelector('.cr-6s').textContent = c.sixes
+    el.querySelector('.cr-note').textContent = c.won ? `${c.left} balls to spare` : 'An imagined chase'
+    el.dataset.won = c.won ? '1' : ''
+    const on = c.i >= 0 ? fieldFor(SHOTS[c.i].a) : -1
+    const marks = crMarks.current?.children
+    if (marks) FIELD.forEach((f, i) => marks[i].classList.toggle('is-on', i === on))
+  }
+
+  // the rally: which touch is being played, and the set score
+  const rally = (el, p) => {
+    volleyRef.current?.setProgress(p)
+    const { i } = rallyAt(p)
+    const won = p >= POINT_AT
+    el.querySelector('.vb-score').textContent = won ? '25–23' : '24–23'
+    el.querySelector('.vb-state').textContent = won ? 'Set won' : 'Set point'
+    el.dataset.won = won ? '1' : ''
+    const marks = vbMarks.current?.children
+    if (marks) [...marks].forEach((m, n) => {
+      m.classList.toggle('is-on', n === Math.min(i, RALLY.length))
+      m.classList.toggle('is-past', n < i)
     })
   }
 
@@ -149,17 +171,22 @@ export default function Personal({ ready, onHome }) {
         <span className="pj-hint">Scroll</span>
       </header>
 
-      {/* Cricket: RCB, Kohli, 18 */}
+      {/* Cricket: RCB, Kohli, 18 — an imagined chase as a wagon wheel */}
       <section className="lv-ch lv-cricket" data-acc="rcb" data-scene="cricket">
         <div className="lv-sticky">
-          <span className="lv-18" aria-hidden="true">18</span>
-          <LoveScene
-            ref={cricketRef}
-            kind="cricket"
-            colors={CRICKET}
-            className="lv-scene"
-            label="A cricket ball bowled down the pitch, taking the middle stump"
-          />
+          <div className="lv-scene lv-stage">
+            <LoveScene
+              ref={cricketRef}
+              kind="cricket"
+              colors={CRICKET}
+              className="lv-fill"
+              label="A chase drawn as a wagon wheel: every shot from the bat to where it went"
+              onMarkers={placeCricket}
+            />
+            <div className="lv-marks" ref={crMarks} aria-hidden="true">
+              {FIELD.map((f) => <span className="lv-mark lv-pin lv-field" key={f.name}><em>{f.name}</em></span>)}
+            </div>
+          </div>
           <div className="lv-copy">
             <span className="lv-tag">Cricket</span>
             <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
@@ -178,36 +205,54 @@ export default function Personal({ ready, onHome }) {
               </blockquote>
             </div>
           </div>
+          <div className="lv-board cr-board" aria-hidden="true">
+            <span className="lv-label cr-note">An imagined chase</span>
+            <span className="lv-label cr-bat">18 batting</span>
+            <span className="lv-label">Need</span><span className="cr-need">37 off 18</span>
+            <span className="lv-label">Runs</span><span className="cr-score">0</span>
+            <span className="lv-label">4s · 6s</span><span className="cr-boundaries"><b className="cr-4s">0</b> · <b className="cr-6s">0</b></span>
+          </div>
         </div>
       </section>
 
-      {/* Volleyball: the sport I play */}
-      <section className="lv-volley" data-acc="rcb" ref={volleyRef}>
-        <div className="lv-copy">
-          <span className="lv-tag">And the one I play</span>
-          <h2 className="lv-title"><em>Volleyball</em></h2>
-          <p className="lv-text">
-            Cricket I watch. Volleyball I play. Through school and college that court was
-            mine, and on it I felt a little like a celebrity.
-          </p>
+      {/* Volleyball: the sport I play — one rally */}
+      <section className="lv-ch lv-volley" data-acc="court" data-scene="volley">
+        <div className="lv-sticky">
+          <div className="lv-scene lv-stage">
+            <LoveScene
+              ref={volleyRef}
+              kind="volley"
+              colors={VOLLEY}
+              className="lv-fill"
+              label="One volleyball rally: serve, pass, set and spike"
+              onMarkers={placeVolley}
+            />
+            <div className="lv-marks" ref={vbMarks} aria-hidden="true">
+              {RALLY.map((r, n) => (
+                <span className="lv-mark lv-pin lv-touch" key={r.label}><b>{n + 1}</b><em>{r.label}</em></span>
+              ))}
+              <span className="lv-mark lv-pin lv-touch lv-point"><b>•</b><em>Point</em></span>
+            </div>
+          </div>
+          <div className="lv-copy">
+            <span className="lv-tag">And the one I play</span>
+            <h2 className="lv-title"><em>Volleyball</em></h2>
+            <p className="lv-text">
+              Cricket I watch. Volleyball I play. Through school and college that court was
+              mine, and on it I felt a little like a celebrity.
+            </p>
+          </div>
+          <div className="lv-board vb-board" aria-hidden="true">
+            <span className="lv-label vb-state">Set point</span>
+            <span className="vb-score">24–23</span>
+          </div>
         </div>
-        <svg className="vb-court" viewBox="0 0 640 280" aria-hidden="true">
-          <line className="vb-floor" x1="20" y1="250" x2="620" y2="250" />
-          <line className="vb-post" x1="320" y1="250" x2="320" y2="112" />
-          <rect className="vb-net" x="314" y="112" width="12" height="74" />
-          <line className="vb-band" x1="310" y1="112" x2="330" y2="112" />
-          <path className="vb-arc" d="M 70 214 Q 320 -60 572 236" />
-          <g className="vb-ball">
-            <circle r="15" />
-            <path d="M -15 0 Q 0 -8 15 0 M -8 -13 Q 2 0 -8 13 M 8 -13 Q -2 0 8 13" />
-          </g>
-        </svg>
       </section>
 
       {/* Formula 1: Ferrari at Monza, 44 and 16 */}
       <section className="lv-ch lv-f1" data-acc="ferrari" data-scene="f1" data-lead="44">
         <div className="lv-sticky">
-          <div className="lv-scene f1-stage">
+          <div className="lv-scene lv-stage">
             <LoveScene
               ref={f1Ref}
               kind="f1"
@@ -216,15 +261,15 @@ export default function Personal({ ready, onHome }) {
               label="Two cars, 44 and 16, racing a lap of Monza"
               onMarkers={placeMarks}
             />
-            <div className="f1-marks" ref={marksRef} aria-hidden="true">
+            <div className="lv-marks" ref={marksRef} aria-hidden="true">
               {CORNERS.map((c) => (
-                <span className="f1-mark f1-corner" key={c.n}><b>{c.n}</b><em>{c.name}</em></span>
+                <span className="lv-mark lv-pin" key={c.n}><b>{c.n}</b><em>{c.name}</em></span>
               ))}
-              <span className="f1-mark f1-sec">S2</span>
-              <span className="f1-mark f1-sec">S3</span>
-              <span className="f1-mark f1-sec">S1</span>
-              <span className="f1-mark f1-note">Speed trap</span>
-              <span className="f1-mark f1-note">Start</span>
+              <span className="lv-mark f1-sec">S2</span>
+              <span className="lv-mark f1-sec">S3</span>
+              <span className="lv-mark f1-sec">S1</span>
+              <span className="lv-mark f1-note">Speed trap</span>
+              <span className="lv-mark f1-note">Start</span>
             </div>
           </div>
           <div className="lv-copy">
@@ -244,13 +289,13 @@ export default function Personal({ ready, onHome }) {
               <div><dt>Known as</dt><dd><i>Tempio della Velocità</i></dd></div>
             </dl>
           </div>
-          <div className="f1-board" aria-hidden="true">
-            <span className="f1-label">Monza · Lap 1</span>
+          <div className="lv-board" aria-hidden="true">
+            <span className="lv-label">Monza · Lap 1</span>
             <span className="f1-clock">0:00.000</span>
-            <span className="f1-label">S1</span><span className="f1-split">—</span>
-            <span className="f1-label">S2</span><span className="f1-split">—</span>
-            <span className="f1-label">S3</span><span className="f1-split">—</span>
-            <span className="f1-label">Leader</span>
+            <span className="lv-label">S1</span><span className="f1-split">—</span>
+            <span className="lv-label">S2</span><span className="f1-split">—</span>
+            <span className="lv-label">S3</span><span className="f1-split">—</span>
+            <span className="lv-label">Leader</span>
             <span className="f1-leadrow"><b className="f1-lead">44</b><span className="f1-gap">+0.000</span></span>
           </div>
         </div>
