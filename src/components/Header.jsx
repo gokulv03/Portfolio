@@ -42,6 +42,11 @@ const Icon = ({ name }) => (
  * Header — the brand mark and the nav rail. On the work page the rail scrolls
  * to its sections and, set apart below them, has one entry that leaves for the
  * personal page. On the personal page it is just the way back and that entry.
+ *
+ * On wide screens the rail is a scale: a hairline with a tick per entry, and
+ * the site's crimson point resting on the current one, gliding between them
+ * as the page scrolls. The current entry is named beside it; hovering the
+ * rail names them all. On phones it is a bottom bar of icons.
  */
 export default function Header({ page = 'home', onNavigate }) {
   const [active, setActive] = useState('hero')
@@ -76,18 +81,26 @@ export default function Header({ page = 'home', onNavigate }) {
         href={personal ? '/' : '#hero'}
         onClick={(e) => (personal ? leave(e, 'home') : go(e, 'hero'))}
       >
-        gv
+        GV<i className="brand-dot" aria-hidden="true" />
       </a>
 
       <nav className="navrail" aria-label="Primary">
-        <div className="navrail-inner">
+        <div
+          className="navrail-inner"
+          style={{
+            '--at': personal ? 1 : Math.max(0, NAV.findIndex((n) => n.id === active)),
+            '--past': personal ? 1 : 0,
+          }}
+        >
+          <i className="navrail-point" aria-hidden="true" />
           {personal ? (
             <a href="/" className="navrail-btn" onClick={(e) => leave(e, 'home')} aria-label="Back to the work">
               <Icon name="home" />
-              <span className="navrail-tip">Back to the work</span>
+              <span className="navrail-tick" aria-hidden="true" />
+              <span className="navrail-tip"><span className="navrail-no">←</span>Back to the work</span>
             </a>
           ) : (
-            NAV.map((n) => (
+            NAV.map((n, i) => (
               <a
                 key={n.id}
                 href={`#${n.id}`}
@@ -97,7 +110,8 @@ export default function Header({ page = 'home', onNavigate }) {
                 aria-current={active === n.id ? 'true' : undefined}
               >
                 <Icon name={n.icon} />
-                <span className="navrail-tip">{n.label}</span>
+                <span className="navrail-tick" aria-hidden="true" />
+                <span className="navrail-tip"><span className="navrail-no">{String(i + 1).padStart(2, '0')}</span>{n.label}</span>
               </a>
             ))
           )}
@@ -112,7 +126,8 @@ export default function Header({ page = 'home', onNavigate }) {
             aria-current={personal ? 'page' : undefined}
           >
             <Icon name="personal" />
-            <span className="navrail-tip">Personal</span>
+            <span className="navrail-tick" aria-hidden="true" />
+            <span className="navrail-tip"><span className="navrail-no">↗</span>Personal</span>
           </a>
         </div>
       </nav>

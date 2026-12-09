@@ -267,8 +267,10 @@ export default function Hero({ ready }) {
           <span>Open to working student roles</span>
         </motion.div>
         <motion.div className="hero-actions" {...fade(0.75)}>
-          <a className="btn-solid" href="#contact" onClick={scrollTo('#contact')}>
-            Get in touch
+          <a className="hero-cta" href="#contact" onClick={scrollTo('#contact')}>
+            <span>Get in touch</span>
+            <span className="hero-cta-arrow" aria-hidden="true">→</span>
+            <i className="hero-cta-line" aria-hidden="true" />
           </a>
           <a className="hero-link" href="#projects" onClick={scrollTo('#projects')}>
             View work <span aria-hidden="true">↓</span>
