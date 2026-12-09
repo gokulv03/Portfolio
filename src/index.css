@@ -370,43 +370,21 @@ html.is-personal .backdrop { display: none; }
 }
 @keyframes ht-rise { to { transform: translateY(0); } }
 
-/* the name as liquid silk (Hero.jsx paints the textures once the letters have
-   risen): silver at rest; on hover a colour layer fades in and its hues keep
-   turning. Each letter shows its own slice of one shared texture. */
-.hero-title.has-silk .ht-char,
-.hero-title.has-silk .ht-char::after {
-  background-image: var(--silk);
-  background-size: var(--sw) var(--sh);
-  background-position: calc(var(--fx, 0px) - var(--ox, 0px) + 0.06em) calc(var(--fy, 0px) - var(--oy, 0px) + 0.1em);
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-/* room around each glyph so descenders and overhangs still catch the silk */
-.hero-title.has-silk .ht-char {
-  position: relative;
-  padding: 0.1em 0.06em 0.24em;
-  margin: -0.1em -0.06em -0.24em;
-}
-.hero-title.has-silk .ht-char::after {
-  content: attr(data-ch);
+/* the name as liquid satin (src/lib/silkName.js draws it with a shader in a
+   canvas over the letters). The letters stay for layout, selection and screen
+   readers; they turn transparent while the canvas is up. */
+.hero-title { position: relative; font-weight: 700; }
+.silk-name {
   position: absolute;
-  inset: 0;
-  padding: inherit;
-  background-image: var(--silk-c);
-  opacity: 0;
-  transition: opacity 0.7s ease;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
 }
-.hero-title.has-silk.is-hot .ht-char::after {
-  opacity: 1;
-  animation: silk-hue 3.2s ease-in-out infinite alternate;
+.silk-name.is-on { opacity: 1; }
+.hero-title.has-silk .ht-char {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
-/* the hues sway within the magenta, red, violet and blue family, rather than
-   circling through yellow and green */
-@keyframes silk-hue { from { filter: hue-rotate(-55deg); } to { filter: hue-rotate(55deg); } }
-.hero-title.has-silk { cursor: default; font-weight: 700; }
 .hero-lede {
   font-size: clamp(1rem, 1.5vw, 1.12rem);
   color: var(--t2);

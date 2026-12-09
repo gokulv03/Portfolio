@@ -74,78 +74,29 @@ export default function Hero({ ready }) {
   }, [])
 
 
-  // The name as liquid silk: silver at rest, melting into shifting colour on
-  // hover. Each letter shows its own slice of one shared texture (so the silk
-  // runs continuously across the word), and the texture drifts slowly.
+  // The name as liquid satin (src/lib/silkName.js): silver folds at rest,
+  // turning iridescent only where the pointer passes. Starts once the letters
+  // have risen in, so the shader never competes with the intro.
   const titleRef = useRef(null)
   useEffect(() => {
     if (!ready) return
     const title = titleRef.current
     if (!title) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let raf = 0, cancelled = false, hot = false, visible = true
-    let io = null, ro = null
-
-    // where each letter sits inside the title, for its slice of the texture
-    const measure = () => {
-      const box = title.getBoundingClientRect()
-      if (!box.width) return
-      title.style.setProperty('--sw', `${Math.round(box.width * 1.5)}px`)
-      title.style.setProperty('--sh', `${Math.round(box.height * 1.6)}px`)
-      title.querySelectorAll('.ht-char').forEach((ch) => {
-        let x = 0, y = 0
-        for (let n = ch; n && n !== title; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop }
-        ch.style.setProperty('--ox', `${x}px`)
-        ch.style.setProperty('--oy', `${y}px`)
-      })
-    }
-
-    const start = () => {
-      if (cancelled) return
-      import('../lib/silk.js').then(({ paintSilk }) => {
-        if (cancelled) return
-        const { silver, colour } = paintSilk(420, 220)
-        title.style.setProperty('--silk', `url(${silver})`)
-        title.style.setProperty('--silk-c', `url(${colour})`)
-        measure()
-        title.classList.add('has-silk')
-        if (still) return
-
-        // slow drift, a little quicker while hovered
-        let t = 0, last = performance.now(), speed = 0.22
-        const tick = (now) => {
-          raf = requestAnimationFrame(tick)
-          const dt = Math.min((now - last) / 1000, 0.05)
-          last = now
-          if (!visible) return
-          speed += ((hot ? 0.75 : 0.22) - speed) * (1 - Math.exp(-dt * 3))
-          t += dt * speed
-          const w = title.offsetWidth, h = title.offsetHeight
-          title.style.setProperty('--fx', `${(-0.25 * w * (1 + Math.sin(t * 0.9))).toFixed(1)}px`)
-          title.style.setProperty('--fy', `${(-0.3 * h * (1 + Math.sin(t * 0.63 + 1.7))).toFixed(1)}px`)
-        }
-        raf = requestAnimationFrame(tick)
-        io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
-        io.observe(title)
-      })
-    }
-
-    // after the letters have risen in, so painting never competes with the intro
-    const id = setTimeout(start, 1700)
-    ro = new ResizeObserver(measure)
-    ro.observe(title)
-    const enter = () => { hot = true; title.classList.add('is-hot') }
-    const leave = () => { hot = false; title.classList.remove('is-hot') }
-    title.addEventListener('pointerenter', enter)
-    title.addEventListener('pointerleave', leave)
+    let silk = null, cancelled = false
+    const id = setTimeout(() => {
+      Promise.all([import('../lib/silkName.js'), document.fonts.ready])
+        .then(([{ createSilkName }]) => {
+          if (cancelled) return
+          silk = createSilkName(title)
+          if (silk) title.classList.add('has-silk')
+        })
+        .catch(() => {})
+    }, 1600)
     return () => {
       cancelled = true
       clearTimeout(id)
-      cancelAnimationFrame(raf)
-      io?.disconnect()
-      ro?.disconnect()
-      title.removeEventListener('pointerenter', enter)
-      title.removeEventListener('pointerleave', leave)
+      silk?.dispose()
+      title.classList.remove('has-silk')
     }
   }, [ready])
 
@@ -181,7 +132,7 @@ export default function Hero({ ready }) {
             {NAME.map((word) => [
               <span className="ht-word" key={word} aria-hidden="true">
                 {word.split('').map((ch, i) => (
-                  <span className="ht-char" key={i} data-ch={ch} style={{ '--i': charIndex++ }}>{ch}</span>
+                  <span className="ht-char" key={i} style={{ '--i': charIndex++ }}>{ch}</span>
                 ))}
               </span>,
               ' ',
