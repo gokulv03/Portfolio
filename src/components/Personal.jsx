@@ -129,8 +129,8 @@ export default function Personal({ ready, onHome }) {
                 <cite>Sir Viv Richards</cite>
               </blockquote>
               <blockquote className="lv-q lv-q2">
-                <p>“Kohli reminds me a lot of Viv Richards.”</p>
-                <cite>Michael Holding</cite>
+                <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
+                <cite>Nasser Hussain</cite>
               </blockquote>
             </div>
           </div>
