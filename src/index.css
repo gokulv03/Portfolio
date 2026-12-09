@@ -1619,23 +1619,32 @@ html.is-booting { overflow: hidden; }
       this one is blue on black, words only. The accent tokens are swapped on <html>, so the rail, the
       brand mark and the progress line turn blue with it. ── */
 html.is-personal {
-  --sig-mid: #5a9dff;
-  --bg:      #000000;
-  --bg-2:    #05070b;
-  --sig:     #3f8cff;
-  --sig-br:  #9cc4ff;
-  --sig-dim: rgba(63, 140, 255, 0.15);
+  /* jacaranda to start; each chapter blends these into its own (Personal.jsx) */
+  --sig:     #9b74e2;
+  --sig-br:  #cbb2f6;
+  --sig-mid: #ab8aee;
+  --sig-dim: color-mix(in srgb, var(--sig) 15%, transparent);
+  --bg:      #050505;
+  --bg-2:    #080808;
+  --t1:      #f4eee5;
 }
-html.is-personal body { background: #000; }
+html.is-personal body { background: #050505; }
 
-.personal {
-  position: relative;
-  max-width: var(--maxw);
-  margin: 0 auto;
-  padding: 0 clamp(1.25rem, 5vw, 3rem);
+.personal { --pad: clamp(1.25rem, 6vw, 5rem); position: relative; }
+.personal > * { position: relative; z-index: 1; }
+/* a low wash of the current chapter's colour behind everything */
+.lv-glow {
+  position: fixed !important;
+  inset: 0;
+  z-index: 0 !important;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 50% at 78% 58%, color-mix(in srgb, var(--sig) 11%, transparent), transparent 72%),
+    radial-gradient(40% 40% at 8% 100%, color-mix(in srgb, var(--sig) 6%, transparent), transparent 70%);
 }
 
-.pj-head {
+/* opening */
+.lv-open {
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -1643,12 +1652,21 @@ html.is-personal body { background: #000; }
   justify-content: center;
   align-items: flex-start;
   gap: 1.3rem;
-  max-width: 34rem;
+  padding: 0 var(--pad);
   opacity: 0;
   transform: translateY(14px);
   transition: opacity 0.9s ease 0.15s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
 }
-.personal.is-ready .pj-head { opacity: 1; transform: none; }
+.personal.is-ready .lv-open { opacity: 1; transform: none; }
+.lv-open-title {
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(3.6rem, 10.5vw, 9.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--t1);
+}
+.lv-open-title em { font-style: italic; color: var(--sig-mid); padding-right: 0.06em; }
 .pj-eyebrow {
   font-family: var(--mono);
   font-size: 0.66rem;
@@ -1660,16 +1678,7 @@ html.is-personal body { background: #000; }
   gap: 0.7rem;
 }
 .pj-eyebrow::before { content: ''; width: 26px; height: 1px; background: var(--sig); }
-.pj-title {
-  font-family: var(--name);
-  font-weight: 400;
-  font-size: clamp(3.2rem, 7.6vw, 5.6rem);
-  line-height: 1;
-  letter-spacing: -0.005em;
-  color: var(--t1);
-}
-.pj-title em { font-style: italic; color: var(--sig-mid); padding-right: 0.06em; }
-.pj-lede { font-size: clamp(1rem, 1.5vw, 1.12rem); color: var(--t2); max-width: 36ch; }
+.pj-lede { font-size: clamp(1rem, 1.5vw, 1.12rem); color: var(--t2); max-width: 40ch; }
 .pj-hint {
   margin-top: 1.4rem;
   font-family: var(--mono);
@@ -1679,70 +1688,156 @@ html.is-personal body { background: #000; }
   color: var(--t3);
 }
 
-.pj-list { list-style: none; }
-/* one moment at a time: the one crossing the middle of the screen is in focus */
-.pj-moment {
-  position: relative;
-  min-height: 62vh;
-  display: grid;
-  grid-template-columns: clamp(4.5rem, 10vw, 8rem) minmax(0, 34rem);
-  align-content: center;
-  align-items: baseline;
-  opacity: 0.22;
-  transform: translateY(10px);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.pj-moment.is-active { opacity: 1; transform: none; }
-.pj-num {
-  font-family: var(--name);
-  font-style: italic;
-  font-size: clamp(2.4rem, 5vw, 3.6rem);
-  line-height: 1;
-  color: var(--sig);
-}
-.pj-moment-body { display: flex; flex-direction: column; gap: 0.9rem; }
-.pj-tag {
+/* shared chapter type */
+.lv-copy { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 1rem; max-width: 30rem; }
+.lv-tag {
   font-family: var(--mono);
   font-size: 0.62rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--sig);
 }
-.pj-moment-title {
+.lv-title {
   font-family: var(--name);
   font-weight: 400;
-  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
-  line-height: 1.06;
-  letter-spacing: -0.005em;
+  font-size: clamp(2.5rem, 5.2vw, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.008em;
   color: var(--t1);
 }
-.pj-moment-text { font-size: clamp(1rem, 1.6vw, 1.14rem); line-height: 1.7; color: rgba(228, 236, 238, 0.78); }
+.lv-title em { font-style: italic; color: var(--sig-mid); padding-right: 0.05em; }
+.lv-text { font-size: clamp(1rem, 1.4vw, 1.1rem); line-height: 1.7; color: var(--t2); }
+
+/* a chapter played by scroll: the screen holds while --p runs 0 to 1 */
+.lv-ch { position: relative; height: 210vh; }
+.lv-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--pad);
+  overflow: hidden;
+}
+.love-scene { display: block; opacity: 0; transition: opacity 0.9s ease; }
+.love-scene.is-on { opacity: 1; }
+.lv-scene {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 64vw;
+  height: 86vh;
+  transform: translateY(-50%);
+}
+
+/* the 18: a huge outlined numeral behind the pitch that fills from the
+   ground up as the ball is bowled */
+.lv-18 {
+  position: absolute;
+  right: 5vw;
+  top: 50%;
+  transform: translateY(-52%);
+  font-family: var(--name);
+  font-size: min(44vw, 80vh);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--sig) 38%, transparent);
+  background: linear-gradient(to top,
+    color-mix(in srgb, var(--sig) 20%, transparent) calc(var(--p, 0) * 100%),
+    transparent calc(var(--p, 0) * 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* what they said: each line arrives as the ball travels */
+.lv-quotes {
+  margin-top: 1.2rem;
+  display: grid;
+  gap: 1.1rem;
+  padding-left: 1.1rem;
+  border-left: 1px solid color-mix(in srgb, var(--sig) 45%, transparent);
+}
+.lv-q p {
+  font-family: var(--name);
+  font-style: italic;
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  line-height: 1.25;
+  color: var(--t1);
+}
+.lv-q cite {
+  display: block;
+  margin-top: 0.4rem;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--t3);
+}
+.lv-q1 { --in: clamp(0, (var(--p, 0) - 0.22) * 6, 1); }
+.lv-q2 { --in: clamp(0, (var(--p, 0) - 0.52) * 6, 1); }
+.lv-q { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 12px)); }
+
+/* volleyball: a ball's arc over the net, drawn as you pass */
+.lv-volley {
+  min-height: 90vh;
+  display: grid;
+  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding: 10vh var(--pad);
+}
+.vb-court { width: 100%; height: auto; overflow: visible; }
+.vb-floor { stroke: var(--t3); stroke-width: 1; opacity: 0.5; }
+.vb-post { stroke: var(--t3); stroke-width: 1.5; }
+.vb-net {
+  fill: none;
+  stroke: var(--t3);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.vb-band { stroke: var(--t1); stroke-width: 2; }
+.vb-arc {
+  fill: none;
+  stroke: var(--sig);
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--sig) 70%, transparent));
+}
+.vb-ball circle { fill: #0a0a0a; stroke: var(--t1); stroke-width: 1.5; }
+.vb-ball path { fill: none; stroke: var(--sig-br); stroke-width: 1.2; }
+.vb-ball { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sig) 60%, transparent)); }
+
+/* people */
+.lv-people {
+  min-height: 80vh;
+  display: flex;
+  align-items: center;
+  padding: 10vh var(--pad);
+}
 
 .pj-end {
-  min-height: 70vh;
+  min-height: 45vh;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.6rem;
-  padding-bottom: 6rem;
+  align-items: center;
+  padding: 0 var(--pad) 6rem;
 }
-.pj-end-line {
-  font-family: var(--name);
-  font-weight: 400;
-  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
-  letter-spacing: -0.005em;
-  color: var(--t1);
-}
-
-.pj-back { margin-top: 0.4rem; }
 .pj-back:hover .hero-cta-arrow { transform: translateX(-5px); }
-@media (max-width: 680px) {
-  .pj-moment { grid-template-columns: 1fr; gap: 1rem; min-height: 70vh; }
+
+@media (max-width: 880px) {
+  .lv-sticky { align-items: flex-start; padding-top: 13vh; }
+  .lv-scene { top: auto; bottom: 3vh; width: 100vw; height: 46vh; transform: none; }
+  .lv-18 { right: 50%; top: auto; bottom: 6vh; transform: translateX(50%); font-size: min(78vw, 44vh); }
+  .lv-quotes { margin-top: 0.4rem; }
+  .lv-volley { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .veil, .pj-head, .pj-moment { transition: none; }
-  .pj-head, .pj-moment { transform: none; }
+  .veil, .lv-open { transition: none; }
+  .lv-open { transform: none; }
+  .lv-q { --in: 1; }
 }
 
 /* ── Responsive ── */

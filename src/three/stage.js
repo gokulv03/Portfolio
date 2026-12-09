@@ -17,10 +17,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 // the colour of the live parts. Amber, unless a stage asks for another accent
 // (the personal page is blue); it is set just before each model is built.
 let AMBER = 0xe03a4c
-const COOL = 0x9ba0a8
+export const COOL = 0x9ba0a8
 
 /* ── per-stage material / geometry kit (so one dispose() frees everything) ── */
-function makeKit(fillColor) {
+export function makeKit(fillColor) {
   const mats = []
   const geos = []
   const keep = (m) => { mats.push(m); return m }
@@ -49,7 +49,7 @@ function makeKit(fillColor) {
   }
 }
 
-const place = (parent, obj, x = 0, y = 0, z = 0) => { obj.position.set(x, y, z); parent.add(obj); return obj }
+export const place = (parent, obj, x = 0, y = 0, z = 0) => { obj.position.set(x, y, z); parent.add(obj); return obj }
 
 function along(path, u, out) {
   const n = path.length - 1
@@ -186,7 +186,7 @@ function buildRail(k) {
 
 /* line segments rewritten every frame, each end with its own brightness, so
    a moving trace can fade out at its ends */
-function dynLines(k, parent, maxSegs, opacity = 1) {
+export function dynLines(k, parent, maxSegs, opacity = 1) {
   const mat = k.line(0xffffff, opacity)
   mat.vertexColors = true
   const obj = k.lines(new Array(maxSegs * 6).fill(0), mat)
@@ -214,7 +214,7 @@ function dynLines(k, parent, maxSegs, opacity = 1) {
   }
 }
 
-const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
+export const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
 
 /* ── Vehicle-to-vehicle visible-light link. The lead car's tail lamp is the
       transmitter: its light carries a Manchester-coded stream (a transition
@@ -481,7 +481,7 @@ function buildBuck(k) {
   }
 }
 
-const chain = (path) => path.slice(0, -1).flatMap((a, i) => [...a, ...path[i + 1]])
+export const chain = (path) => path.slice(0, -1).flatMap((a, i) => [...a, ...path[i + 1]])
 
 const BUILDERS = {
   mcu: buildMcu, buck: buildBuck, rail: buildRail, v2v: buildV2V, iot: buildIot,
