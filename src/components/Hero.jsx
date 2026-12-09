@@ -40,10 +40,10 @@ export default function Hero({ ready }) {
     const mm = gsap.matchMedia()
 
     mm.add('(min-width: 881px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)', () => {
-      const dx = () => hero.clientWidth / 2 - (scope.offsetLeft + scope.offsetWidth / 2)
-      const dy = () => hero.clientHeight / 2 - (scope.offsetTop + scope.offsetHeight / 2)
-      const cover = () =>
-        Math.max(hero.clientWidth / scope.offsetWidth, hero.clientHeight / scope.offsetHeight) * 1.3
+      // the scope switches off like a CRT: the picture squeezes into a bright
+      // line, the line shrinks to a glowing dot, and the dot fades out
+      const screen = scope.querySelector('.scope-frame')
+      const dot = scope.querySelector('.scope-off')
 
       gsap.timeline({
         defaults: { ease: 'none' },
@@ -53,8 +53,11 @@ export default function Hero({ ready }) {
         },
       })
         .to(content, { xPercent: -10, autoAlpha: 0, duration: 0.26, ease: 'power1.in' }, 0)
-        .to(scope, { x: dx, y: dy, scale: cover, duration: 0.6, ease: 'power2.in' }, 0)
-        .to(scope, { autoAlpha: 0, duration: 0.17 }, 0.43)
+        .to(screen, { scaleY: 0.008, filter: 'brightness(2.4)', duration: 0.24, ease: 'power3.in' }, 0.06)
+        .to(screen, { scaleX: 0.004, duration: 0.12, ease: 'power3.in' }, 0.3)
+        .fromTo(dot, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.05, ease: 'power2.out' }, 0.38)
+        .to(screen, { autoAlpha: 0, duration: 0.03 }, 0.41)
+        .to(dot, { autoAlpha: 0, scale: 0.15, duration: 0.14, ease: 'power2.in' }, 0.44)
         // the screen is clear from here: the rest of the hold belongs to the
         // world behind the page, as its camera drops to the board (World.jsx)
         .to({}, { duration: 0.4 }, 0.6)
@@ -164,6 +167,7 @@ export default function Hero({ ready }) {
             transition={{ duration: 1.1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
           >
             <SignalScope />
+            <i className="scope-off" aria-hidden="true" />
           </motion.div>
         </div>
       </div>
