@@ -25,6 +25,9 @@
   --display: 'Space Grotesk', sans-serif;
   --sans:    'Inter', sans-serif;
   --mono:    'JetBrains Mono', monospace;
+  /* the name only: a tall, high-contrast editorial serif against the
+     technical grotesk and mono everywhere else */
+  --name:    'Instrument Serif', 'Times New Roman', serif;
 
   --radius: 4px;
   --maxw:   1180px;
@@ -363,15 +366,17 @@ html.is-personal .backdrop { display: none; }
   background: var(--sig);
 }
 .hero-title {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: clamp(2.8rem, 7vw, 5rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(3.5rem, 9vw, 6.6rem);
+  line-height: 0.9;
+  letter-spacing: -0.012em;
   color: var(--t1);
   display: block;
   max-width: 14ch;
 }
+/* the first name in italic: the serif's most characterful cut */
+.hero-title .ht-word:first-child { font-style: italic; padding-right: 0.08em; margin-right: -0.04em; }
 /* name rises letter by letter out of a mask once the boot finishes */
 .ht-word {
   display: inline-block;
