@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
-import GlassOrb from './GlassOrb.jsx'
+import HeroScene from './HeroScene.jsx'
+import Orb from './Orb.jsx'
 import Decode from './Decode.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -21,64 +22,67 @@ export default function Hero({ ready }) {
   const heroRef = useRef(null)
   const contentRef = useRef(null)
   const orbRef = useRef(null)
+  const titleRef = useRef(null)
 
-  // pointer position drives a sprung 3D tilt on the orb (no React re-renders)
-  const mx = useMotionValue(0)
-  const my = useMotionValue(0)
-  const sx = useSpring(mx, { stiffness: 110, damping: 18, mass: 0.6 })
-  const sy = useSpring(my, { stiffness: 110, damping: 18, mass: 0.6 })
-  const rotateY = useTransform(sx, [-0.5, 0.5], [-7, 7])
-  const rotateX = useTransform(sy, [-0.5, 0.5], [6, -6])
+  // Shared with the WebGL scene (HeroScene), read every frame: no re-renders.
+  //   view    grow (intro), field (intro), dive (scroll)
+  //   light   where the orb's light points, how near the pointer is, horizon
+  //   probe   where across the orb the signal swells
+  //   pointer the mouse in client px plus how fast it moves, or null
+  const view = useRef({ grow: 0, field: 0, dive: 0 })
+  const probe = useRef({ x: 0.5, near: 0 })
+  const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0, horizon: 1 })
+  const pointer = useRef(null)
+  const [sceneFailed, setSceneFailed] = useState(false)
+  const onSceneFail = useCallback(() => setSceneFailed(true), [])
 
-  const onPointerMove = (e) => {
-    if (e.pointerType !== 'mouse') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const r = e.currentTarget.getBoundingClientRect()
-    mx.set((e.clientX - r.left) / r.width - 0.5)
-    my.set((e.clientY - r.top) / r.height - 0.5)
-  }
-  const onPointerLeave = () => { mx.set(0); my.set(0) }
+  // the intro: the orb grows out of the point the boot ends on, then its
+  // field spreads outward across the page
+  useEffect(() => {
+    if (!ready) return
+    const v = view.current
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      v.grow = 1; v.field = 1
+      return
+    }
+    const tw = [
+      gsap.to(v, { grow: 1, duration: 1.9, ease: 'expo.out' }),
+      gsap.to(v, { field: 1, duration: 2.8, delay: 0.55, ease: 'power2.out' }),
+    ]
+    return () => tw.forEach((t) => t.kill())
+  }, [ready])
 
-  // Scroll scene. Wide screens: the hero holds while the copy clears, the orb
-  // collapses into a single glowing point, and the point stretches into the
-  // site's signature line across the screen before the page moves on.
+  // Scroll scene. Wide screens: one continuous shot. The name flies past the
+  // camera, the orb climbs out of its horizon and the camera pushes into the
+  // signal, through the glass and over a landscape of waveforms, which
+  // flattens into a single line before the page moves on (heroScene.js).
   // Narrow screens: a light lift.
   useEffect(() => {
     const hero = heroRef.current
-    const stage = orbRef.current
     const content = contentRef.current
     const mm = gsap.matchMedia()
 
     mm.add('(min-width: 881px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)', () => {
-      // plain wrappers, so the dive never fights the intro's own fades
-      const shrink = stage.querySelector('.orb-shrink')
-      const dot = stage.querySelector('.orb-dot')
-      const line = hero.querySelector('.hero-line')
       gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
-          trigger: hero, start: 'top top', end: '+=120%',
-          pin: true, scrub: 0.7, invalidateOnRefresh: true,
+          trigger: hero, start: 'top top', end: '+=240%',
+          pin: true, scrub: 0.8, invalidateOnRefresh: true,
         },
       })
-        .fromTo(content, { y: 0, autoAlpha: 1 }, { y: 60, autoAlpha: 0, duration: 0.24, ease: 'power1.in', immediateRender: false }, 0)
-        // the orb climbs out of its horizon as the dive begins
-        .fromTo(light.current, { horizon: 1 }, { horizon: 0, duration: 0.14, immediateRender: false }, 0.02)
-        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.16, immediateRender: false }, 0)
-        // explicit start values: tweening a filter from 'none' reads as brightness(0)
-        .fromTo(shrink, { scale: 1, filter: 'brightness(1)' }, { scale: 0.012, filter: 'brightness(1.9)', duration: 0.4, ease: 'power3.in', immediateRender: false }, 0.06)
-        .fromTo(dot, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.05, ease: 'power2.out', immediateRender: false }, 0.41)
-        .to(shrink, { autoAlpha: 0, duration: 0.03 }, 0.45)
-        // the point becomes the signature line: it stretches out to both edges
-        .fromTo(line, { autoAlpha: 0, scaleX: 0 }, { autoAlpha: 1, scaleX: 1, duration: 0.24, ease: 'power3.out', immediateRender: false }, 0.47)
-        .to(dot, { scale: 0.5, autoAlpha: 0, duration: 0.18, ease: 'power2.in' }, 0.52)
-        .to(line, { autoAlpha: 0, duration: 0.2, ease: 'power1.in' }, 0.8)
+        // the name is nearer the camera than the orb, so it rushes past first
+        .fromTo(content,
+          { scale: 1, autoAlpha: 1, filter: 'blur(0px)' },
+          { scale: 1.9, autoAlpha: 0, filter: 'blur(10px)', duration: 0.17, ease: 'power2.in', immediateRender: false }, 0)
+        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.08, immediateRender: false }, 0)
+        .fromTo(light.current, { horizon: 1 }, { horizon: 0, duration: 0.12, immediateRender: false }, 0)
+        .fromTo(view.current, { dive: 0 }, { dive: 1, duration: 1, immediateRender: false }, 0)
     })
 
     mm.add('(max-width: 880px) and (prefers-reduced-motion: no-preference)', () => {
       const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: 1.4 }
       gsap.to(content, { y: '-6%', opacity: 0.3, ease: 'none', scrollTrigger: st })
-      gsap.to(stage.querySelector('.orb-shrink'), { scale: 0.86, opacity: 0.2, ease: 'none', scrollTrigger: st })
+      gsap.to(hero.querySelector('.hero-scene'), { opacity: 0.25, ease: 'none', scrollTrigger: st })
     })
 
     return () => mm.revert()
@@ -88,19 +92,36 @@ export default function Hero({ ready }) {
   // The orb answers the pointer: its light turns to face the cursor and
   // brightens as it nears, and the signal swells under it. With no mouse
   // nearby the light drifts slowly round on its own.
-  const probe = useRef({ x: 0.5, near: 0 })
-  const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0, horizon: 1 })
-  const pointer = useRef(null)
+  //
+  // The orb also lights the name: every letter picks up a crimson edge on the
+  // side that faces the orb, as bright as the part of the rim it faces, and
+  // casts a soft shadow away from it (CSS variables on each letter).
   useEffect(() => {
     const hero = heroRef.current
     const orb = orbRef.current
-    if (!hero || !orb) return
+    const title = titleRef.current
+    if (!hero || !orb || !title) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let angle = light.current.angle, near = 0, x = 0.5, raf = 0, last = performance.now(), visible = true
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
     io.observe(hero)
-    const onMove = (e) => { if (e.pointerType === 'mouse') pointer.current = { x: e.clientX, y: e.clientY } }
-    const onLeave = () => { pointer.current = null }
+    const state = { x: 0, y: 0, ripple: 0 }
+    let px = null, py = 0, pt = 0, speed = 0
+    const onMove = (e) => {
+      if (e.pointerType !== 'mouse') return
+      const now = performance.now()
+      if (px !== null && now > pt) {
+        const v = Math.hypot(e.clientX - px, e.clientY - py) / ((now - pt) / 1000)
+        speed = Math.max(speed, Math.min(v / 2600, 1))
+      }
+      px = e.clientX; py = e.clientY; pt = now
+      state.x = e.clientX; state.y = e.clientY
+      pointer.current = state
+    }
+    const onLeave = () => { pointer.current = null; px = null }
+    const chars = [...title.querySelectorAll('.ht-char')]
+    let offsets = [], frames = 0, lit = false
+    const prev = chars.map(() => ({ lx: 9, ly: 9, li: -1 }))
     hero.addEventListener('pointermove', onMove)
     hero.addEventListener('pointerleave', onLeave)
     const tick = (now) => {
@@ -128,6 +149,35 @@ export default function Hero({ ready }) {
       probe.current.x = x
       light.current.angle = angle
       light.current.near = near
+      // pointer speed decays into the field's ripple
+      speed *= Math.exp(-dt * 2.5)
+      state.ripple += (speed - state.ripple) * (1 - Math.exp(-dt * 6))
+
+      // light the name; letter positions are re-measured every so often
+      if (frames++ % 20 === 0) {
+        offsets = chars.map((ch) => {
+          const b = ch.getBoundingClientRect()
+          return [b.left + b.width / 2 - cx, b.top + b.height / 2 - cy]
+        })
+      }
+      const lcos = Math.cos(angle), lsin = Math.sin(angle)
+      chars.forEach((ch, i) => {
+        const o = offsets[i]
+        if (!o) return
+        const dist = Math.hypot(o[0], o[1]) || 1
+        const vx = o[0] / dist, vy = o[1] / dist // orb -> letter
+        const facing = Math.pow(Math.max((vx * lcos + vy * lsin) * 0.5 + 0.5, 0), 3)
+        const fall = 1 / (1 + Math.pow(Math.max(dist - rad, 0) / (rad * 1.1), 2))
+        const li = Math.min(1, (0.07 + 0.93 * facing) * fall * (1 + 0.8 * near) * 1.5)
+        const q = prev[i]
+        if (Math.abs(q.li - li) < 0.008 && Math.abs(q.lx + vx) < 0.01 && Math.abs(q.ly + vy) < 0.01) return
+        q.li = li; q.lx = -vx; q.ly = -vy
+        ch.style.setProperty('--lx', (-vx).toFixed(3))
+        ch.style.setProperty('--ly', (-vy).toFixed(3))
+        ch.style.setProperty('--li', li.toFixed(3))
+        ch.style.setProperty('--la', `${((Math.atan2(vx, -vy) * 180) / Math.PI).toFixed(1)}deg`)
+      })
+      if (!lit) { lit = true; title.classList.add('is-lit') }
     }
     raf = requestAnimationFrame(tick)
     return () => {
@@ -135,6 +185,7 @@ export default function Hero({ ready }) {
       io.disconnect()
       hero.removeEventListener('pointermove', onMove)
       hero.removeEventListener('pointerleave', onLeave)
+      title.classList.remove('is-lit')
     }
   }, [])
 
@@ -142,7 +193,6 @@ export default function Hero({ ready }) {
   // at any zoom), with one thin glint of light that sweeps across it after the
   // letters rise in, and again on hover. Each letter shows its own slice of
   // one shared highlight, so the glint travels continuously across the word.
-  const titleRef = useRef(null)
   useEffect(() => {
     if (!ready) return
     const title = titleRef.current
@@ -205,33 +255,25 @@ export default function Hero({ ready }) {
   let charIndex = 0
 
   return (
-    <section
-      className={`hero${ready ? ' is-ready' : ''}`}
-      id="hero"
-      ref={heroRef}
-      onPointerMove={onPointerMove}
-      onPointerLeave={onPointerLeave}
-    >
-      {/* the orb: a dark sphere lit along one edge by a crimson rim, with the
-          live signal running across its face */}
+    <section className={`hero${ready ? ' is-ready' : ''}`} id="hero" ref={heroRef}>
+      {/* the orb, its field and the fly-through, drawn in one canvas */}
+      {!sceneFailed && (
+        <HeroScene anchor={orbRef} view={view} light={light} probe={probe} pointer={pointer} onFail={onSceneFail} />
+      )}
+      {/* lays out the orb (the scene reads its position and size); holds the
+          CSS orb when WebGL is unavailable */}
       <div className="orb-stage" ref={orbRef} aria-hidden="true">
-        <div className="orb-shrink">
-          <motion.div className="orb-tilt" style={{ rotateX, rotateY }}>
-            {/* grows out of the point the boot ends on (Preloader.jsx) */}
-            <motion.div
-              className="orb-grow"
-              initial={{ opacity: 0, scale: 0.02 }}
-              animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.02 }}
-              transition={{ scale: { duration: 1.8, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.3 } }}
-            >
-              <GlassOrb light={light} probe={probe} />
-            </motion.div>
+        {sceneFailed && (
+          <motion.div
+            className="orb-grow"
+            initial={{ opacity: 0, scale: 0.02 }}
+            animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.02 }}
+            transition={{ scale: { duration: 1.8, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.3 } }}
+          >
+            <Orb probe={probe} />
           </motion.div>
-        </div>
-        <i className="orb-dot" />
+        )}
       </div>
-      {/* the signature line the orb collapses into (dive only) */}
-      <i className="hero-line" aria-hidden="true" />
 
       <div className="hero-content" ref={contentRef}>
         <h1 className="hero-title" aria-label={NAME.join(' ')} ref={titleRef}>

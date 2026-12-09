@@ -426,19 +426,31 @@ html.is-personal .backdrop { display: none; }
 .hero-title.has-glint .ht-char {
   padding: 0.1em 0.06em 0.24em;
   margin: -0.1em -0.06em -0.24em;
-  background-image: linear-gradient(105deg,
-    var(--ink) 0 44.6%,
-    color-mix(in srgb, var(--ink) 52%, #000) 47.6%,
-    #fffaf0 50%,
-    color-mix(in srgb, var(--ink) 52%, #000) 52.4%,
-    var(--ink) 55.4% 100%);
-  background-size: calc(var(--ww, 600px) * 3) 100%;
+  /* top layer: the orb's light on the edge of the letter that faces it
+     (--la, --li are set per letter by Hero.jsx); below it, the glint */
+  background-image:
+    linear-gradient(var(--la, 180deg), rgba(255, 120, 134, calc(var(--li, 0) * 0.8)) 0%, rgba(255, 120, 134, calc(var(--li, 0) * 0.16)) 28%, transparent 52%),
+    linear-gradient(105deg,
+      var(--ink) 0 44.6%,
+      color-mix(in srgb, var(--ink) 52%, #000) 47.6%,
+      #fffaf0 50%,
+      color-mix(in srgb, var(--ink) 52%, #000) 52.4%,
+      var(--ink) 55.4% 100%);
+  background-size: 100% 100%, calc(var(--ww, 600px) * 3) 100%;
   background-repeat: no-repeat;
-  background-position: calc(var(--glint, -2000px) - var(--ox, 0px) + 0.06em) 0;
+  background-position: 0 0, calc(var(--glint, -2000px) - var(--ox, 0px) + 0.06em) 0;
   -webkit-background-clip: text;
           background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+}
+/* the orb lights the name: a crimson sliver and glow on the side of each
+   letter that faces it, and a soft shadow thrown away from it */
+.hero-title.is-lit .ht-char {
+  filter:
+    drop-shadow(calc(var(--lx, 0) * 2px) calc(var(--ly, 0) * 2px) 0 rgba(242, 106, 120, var(--li, 0)))
+    drop-shadow(calc(var(--lx, 0) * 8px) calc(var(--ly, 0) * 8px) 18px rgba(224, 58, 76, calc(var(--li, 0) * 0.6)))
+    drop-shadow(calc(var(--lx, 0) * -18px) calc(var(--ly, 0) * -18px) 20px rgba(0, 0, 0, 0.82));
 }
 /* the actions sit in the lower left corner of the frame */
 .hero-actions {
@@ -485,6 +497,16 @@ html.is-personal .backdrop { display: none; }
   pointer-events: none;
   background: radial-gradient(ellipse 46% 58% at 50% 46%, rgba(5, 6, 8, 0.92) 0%, rgba(5, 6, 8, 0.7) 45%, transparent 100%);
 }
+/* the WebGL scene covers the hero (HeroScene.jsx) */
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  z-index: 0;
+  pointer-events: none;
+}
 /* the orb */
 .orb-stage {
   position: absolute;
@@ -494,7 +516,6 @@ html.is-personal .backdrop { display: none; }
   translate: -50% -50%;
   z-index: 0;
   pointer-events: none;
-  perspective: 1400px;
 }
 .orb-shrink, .orb-tilt, .orb-grow { position: absolute; inset: 0; }
 .orb-tilt { will-change: transform; }
@@ -535,28 +556,7 @@ html.is-personal .backdrop { display: none; }
 .orb-rim.is-driven { animation: none; will-change: rotate, filter; }
 @keyframes rim-drift { to { rotate: 360deg; } }
 /* the signature line the orb's last point stretches into (Hero.jsx dive) */
-.hero-line {
-  position: absolute;
-  left: 0; right: 0; top: 40%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(224, 58, 76, 0.5) 18%, var(--sig-br) 50%, rgba(224, 58, 76, 0.5) 82%, transparent);
-  box-shadow: 0 0 14px 1px var(--sig-dim);
-  transform-origin: 50% 50%;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
 /* the glowing point the orb collapses into during the dive */
-.orb-dot {
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 46px; height: 46px;
-  margin: -23px 0 0 -23px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, rgba(255, 196, 202, 0.95) 14%, rgba(224, 58, 76, 0.45) 34%, transparent 70%);
-  opacity: 0;
-  visibility: hidden;
-}
 
 /* corner details (Hero.jsx) */
 .hero-corner {
