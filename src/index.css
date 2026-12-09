@@ -1827,6 +1827,10 @@ html.is-personal body { background: #050505; }
   text-transform: uppercase;
   color: var(--t3);
 }
+/* the quotes arrive with the crowd and with the six */
+.lv-cricket { height: 260vh; }
+.lv-cricket .lv-q1 { --in: clamp(0, (var(--p, 0) - 0.3) * 6, 1); }
+.lv-cricket .lv-q2 { --in: clamp(0, (var(--p, 0) - 0.62) * 6, 1); }
 .lv-q { opacity: var(--in, 1); transform: translateY(calc((1 - var(--in, 1)) * 12px)); }
 
 /* field positions (cricket): names only, dim until the ball goes there */

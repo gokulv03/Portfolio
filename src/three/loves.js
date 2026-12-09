@@ -1,7 +1,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, BoxGeometry, CylinderGeometry,
   SphereGeometry, TorusGeometry, Vector2, Vector3, Color, WebGLRenderTarget, HalfFloatType,
-  CatmullRomCurve3,
+  CatmullRomCurve3, BufferGeometry, BufferAttribute, ShaderMaterial, Points, AdditiveBlending,
 } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
@@ -22,6 +22,186 @@ import { COAST } from '../lib/coast.js'
 
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1)
 const lerp = (a, b, t) => a + (b - a) * t
+
+/* ── Cricket, an IPL evening: a line-drawn stadium from a high broadcast
+      angle. The floodlights switch on one by one and throw their beams on
+      the field, the crowd's phone lights come on around the stands with a
+      Mexican wave rolling round, then a six clears the roof and climbs into
+      the night until it is one of the stars. ── */
+function glowPoints(n) {
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n)
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new BufferAttribute(pos, 3))
+  geo.setAttribute('color', new BufferAttribute(col, 3))
+  geo.setAttribute('size', new BufferAttribute(size, 1))
+  const mat = new ShaderMaterial({
+    uniforms: { uScale: { value: 7 * Math.min(window.devicePixelRatio || 1, 1.5) } },
+    vertexShader: `
+      attribute vec3 color;
+      attribute float size;
+      varying vec3 vC;
+      uniform float uScale;
+      void main() {
+        vC = color;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = size * uScale / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vC;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float a = smoothstep(0.5, 0.0, d);
+        gl_FragColor = vec4(vC * a, a);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  })
+  const obj = new Points(geo, mat)
+  obj.frustumCulled = false
+  return {
+    obj, pos, col, size,
+    flush() { for (const k of ['position', 'color', 'size']) geo.attributes[k].needsUpdate = true },
+    dispose() { geo.dispose(); mat.dispose() },
+  }
+}
+
+function buildStadium(k, C) {
+  const g = new Group()
+  const rnd = (() => { let a = 5; return () => ((a = (a * 16807) % 2147483647) / 2147483647) })()
+  const RX = 1.55, RZ = 1.25
+  const oval = (sc, y, n = 120, dash = false) => {
+    const out = []
+    for (let i = 0; i < n; i++) {
+      if (dash && i % 2) continue
+      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2
+      out.push(Math.cos(a0) * RX * sc, y, Math.sin(a0) * RZ * sc, Math.cos(a1) * RX * sc, y, Math.sin(a1) * RZ * sc)
+    }
+    return out
+  }
+  // the stands: a bowl of tiers rising outwards, ribbed, under a roof edge
+  const tierY = (sc) => ((sc - 1.1) / 0.4) * 0.42
+  const bowl = []
+  for (const sc of [1.1, 1.2, 1.3, 1.4, 1.5]) bowl.push(...oval(sc, tierY(sc)))
+  for (let r = 0; r < 48; r++) {
+    const a = (r / 48) * Math.PI * 2, c = Math.cos(a), si = Math.sin(a)
+    bowl.push(c * RX * 1.1, 0, si * RZ * 1.1, c * RX * 1.5, tierY(1.5), si * RZ * 1.5)
+  }
+  g.add(k.lines(bowl, k.line(COOL, 0.3)))
+  g.add(k.lines(oval(1.58, 0.62, 160), k.line(COOL, 0.45)))
+  // the field: rope, 30-yard circle, pitch; they brighten as the lights come on
+  const fieldMat = k.line(0xe8efe0, 0.15)
+  g.add(k.lines([...oval(0.95, 0.002, 140), ...oval(0.5, 0.002, 90, true)], fieldMat))
+  const pitchMat = k.line(0xd8c9a0, 0.15)
+  g.add(k.lines([-0.045, 0.003, -0.18, 0.045, 0.003, -0.18, 0.045, 0.003, -0.18, 0.045, 0.003, 0.18, 0.045, 0.003, 0.18, -0.045, 0.003, 0.18, -0.045, 0.003, 0.18, -0.045, 0.003, -0.18], pitchMat))
+
+  // six floodlight towers, each with a head, a glow and a beam
+  const TOWERS = [30, 90, 150, 210, 270, 330]
+  const towers = TOWERS.map((deg) => {
+    const a = (deg * Math.PI) / 180
+    const base = new Vector3(Math.cos(a) * RX * 1.66, 0, Math.sin(a) * RZ * 1.66)
+    const head = base.clone().setY(1.35)
+    g.add(k.lines([base.x, 0, base.z, head.x, head.y, head.z], k.line(COOL, 0.45)))
+    const lamp = place(g, k.mesh(new BoxGeometry(0.2, 0.12, 0.03), k.solid(0xfff4e0, 0.15)), head.x, head.y, head.z)
+    lamp.lookAt(0, 0, 0)
+    const glow = place(g, k.mesh(new SphereGeometry(0.03, 12, 8), k.solid(0xfff4e0, 0)), head.x, head.y, head.z)
+    // the beam: a few faint rays from the head to the field, not a solid
+    // cone, which fogged the whole scene through the bloom
+    const rays = []
+    for (const [dx, dz] of [[0, 0], [0.35, 0.2], [-0.3, 0.25], [0.15, -0.35]]) {
+      const tx = Math.cos(a) * 0.3 + dx, tz = Math.sin(a) * 0.3 + dz
+      rays.push(head.x, head.y, head.z, tx, 0.01, tz)
+    }
+    const beamMat = k.line(0xfff1d6, 0)
+    g.add(k.lines(rays, beamMat))
+    return { lamp, glow, beamMat }
+  })
+
+  // the crowd: phone torches in the stands, a few red and gold flags
+  const CN = window.innerWidth < 700 ? 1600 : 3000
+  const crowd = glowPoints(CN)
+  g.add(crowd.obj)
+  const cA = new Float32Array(CN), cY = new Float32Array(CN), cPh = new Float32Array(CN), cCol = new Float32Array(CN * 3)
+  const torch = new Color(0xfff1dc), red = new Color(0xff2f45), gold = new Color(0xffc861)
+  for (let i = 0; i < CN; i++) {
+    const a = rnd() * Math.PI * 2, sc = 1.12 + rnd() * 0.36
+    cA[i] = a
+    const y = tierY(sc) + 0.015
+    cY[i] = y
+    crowd.pos.set([Math.cos(a) * RX * sc, y, Math.sin(a) * RZ * sc], i * 3)
+    const pick = rnd(), c = pick < 0.56 ? torch : pick < 0.86 ? red : gold
+    cCol.set([c.r, c.g, c.b], i * 3)
+    cPh[i] = rnd() * 6.28
+  }
+
+  // the six: off the pitch, over the roof, up into the night
+  const START = new Vector3(0, 0.05, 0.12), OUT = new Vector3(1.9, 2.5, -3.4)
+  const ballAt = (u, out) => out.lerpVectors(START, OUT, u).setY(START.y + (OUT.y - START.y) * u + 1.5 * Math.sin(u * Math.PI * 0.82))
+  const trail = dynLines(k, g, 90)
+  const trailC = new Color(C.gold)
+  const ball = place(g, k.mesh(new SphereGeometry(0.035, 12, 8), k.solid(0xfff2d0, 1)))
+  const q0 = new Vector3(), q1 = new Vector3()
+
+  return {
+    group: g,
+    view: { yaw: 0, pitch: 0, dist: 10.4, target: [-0.3, 0.45, -0.2], h: 0.55, z: 0.82 },
+    update(t, p) {
+      // floodlights, one tower at a time, each with a quick flicker on
+      let lit = 0
+      towers.forEach((tw, i) => {
+        const on = clamp01((p - (0.04 + i * 0.045)) / 0.03)
+        const flick = on > 0 && on < 1 ? (Math.sin(t * 60 + i) > 0 ? 1 : 0.3) : 1
+        const b = on * flick
+        lit += on / towers.length
+        tw.glow.material.opacity = b
+        tw.lamp.material.opacity = 0.15 + 0.5 * b
+        tw.beamMat.opacity = 0.16 * b
+      })
+      fieldMat.opacity = 0.15 + 0.45 * lit
+      pitchMat.opacity = 0.15 + 0.45 * lit
+
+      // the crowd lights up, then the wave rolls round; a gold flash for the six
+      const fans = smooth(0.3, 0.46, p)
+      const six = clamp01((p - 0.6) / 0.24)
+      const roar = six > 0.35 ? Math.max(0, 1 - (six - 0.35) * 2.2) : 0
+      const waveA = t * 1.1
+      for (let i = 0; i < CN; i++) {
+        let d = ((cA[i] - waveA) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI
+        const wave = Math.exp(-(d * d) / 0.05) * fans
+        const tw = 0.7 + 0.3 * Math.sin(t * 3 + cPh[i])
+        const on = clamp01(fans * 1.6 - (cPh[i] / 6.28) * 0.6)
+        const b = (on * (tw + wave * 1.4) + roar * 0.8 * fans) * 1.25
+        const gr = roar * fans
+        crowd.col[i * 3] = (cCol[i * 3] * (1 - gr) + gold.r * gr) * b
+        crowd.col[i * 3 + 1] = (cCol[i * 3 + 1] * (1 - gr) + gold.g * gr) * b
+        crowd.col[i * 3 + 2] = (cCol[i * 3 + 2] * (1 - gr) + gold.b * gr) * b
+        crowd.pos[i * 3 + 1] = cY[i] + wave * 0.06
+        crowd.size[i] = on > 0 ? 3.8 + wave * 2.2 : 0
+      }
+      crowd.flush()
+
+      // the ball and its trail; once it is high enough it stays as a star
+      ball.visible = six > 0
+      if (six > 0) {
+        ballAt(six, ball.position)
+        ball.scale.setScalar(six >= 1 ? 0.8 + 0.25 * Math.sin(t * 2.5) : 1)
+      }
+      trail.begin()
+      if (six > 0) {
+        const fade = 1 - smooth(0.9, 1, p) * 0.7
+        for (let n = 0; n < 80; n++) {
+          const u0 = six - n * 0.012, u1 = six - (n + 1) * 0.012
+          if (u1 < 0) break
+          ballAt(u0, q0); ballAt(u1, q1)
+          trail.seg(q0.x, q0.y, q0.z, q1.x, q1.y, q1.z, trailC, (1 - n / 80) * fade, (1 - (n + 1) / 80) * fade)
+        }
+      }
+      trail.end()
+    },
+    dispose() { crowd.dispose() },
+  }
+}
 
 /* ── Volleyball: one rally on a line-drawn court. Their serve comes over,
       we pass, set and spike it into their floor; the ball leaves a trail,
@@ -377,7 +557,7 @@ function buildF1(k, C) {
   }
 }
 
-const BUILDERS = { volley: buildVolley, f1: buildF1, globe: buildGlobe }
+const BUILDERS = { stadium: buildStadium, volley: buildVolley, f1: buildF1, globe: buildGlobe }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
@@ -492,6 +672,7 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
       document.removeEventListener('visibilitychange', sync)
       ro.disconnect()
       io.disconnect()
+      model.dispose?.()
       kit.dispose()
       bloom.dispose()
       composer.dispose()

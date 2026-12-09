@@ -30,6 +30,7 @@ const ACCENTS = {
 const F1 = { acc: 0xe8251b, alt: 0xffcf1f }
 const VOLLEY = { acc: 0x3f7bff, ball: 0xffd23f }
 const GLOBE = { acc: 0xab8aee, home: 0xffcf8a, land: 0xb3a6d6 }
+const STADIUM = { gold: 0xffc861 }
 
 export default function Personal({ ready, onHome }) {
   const rootRef = useRef(null)
@@ -38,6 +39,7 @@ export default function Personal({ ready, onHome }) {
   const marksRef = useRef(null)
   const vbMarks = useRef(null)
   const globeRef = useRef(null)
+  const stadiumRef = useRef(null)
   const glMarks = useRef(null)
 
   useEffect(() => {
@@ -70,6 +72,7 @@ export default function Personal({ ready, onHome }) {
             el.style.setProperty('--p', self.progress.toFixed(4))
             if (el.dataset.scene === 'volley') rally(el, self.progress)
             if (el.dataset.scene === 'globe') trip(el, self.progress)
+            if (el.dataset.scene === 'stadium') stadiumRef.current?.setProgress(self.progress)
             if (el.dataset.scene === 'f1') race(el, self.progress)
           },
         })
@@ -316,24 +319,35 @@ export default function Personal({ ready, onHome }) {
         </div>
       </section>
 
-      {/* Cricket: RCB, Kohli, 18 */}
-      <section className="lv-people lv-cricket" data-time="19:30" data-acc="rcb">
-        <div className="lv-copy">
-          <span className="lv-tag"><time>19:30</time>Evening, the IPL</span>
-          <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
-          <p className="lv-text">
-            I am from Bengaluru, so Royal Challengers Bengaluru was never really a choice.
-            And above every other player there is one: Virat Kohli, number 18.
-          </p>
-          <div className="lv-quotes">
-            <blockquote className="lv-q lv-q1">
-              <p>“He reminds me of myself.”</p>
-              <cite>Sir Viv Richards</cite>
-            </blockquote>
-            <blockquote className="lv-q lv-q2">
-              <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
-              <cite>Nasser Hussain</cite>
-            </blockquote>
+      {/* 19:30 Cricket: an IPL evening under the floodlights */}
+      <section className="lv-ch lv-cricket" data-time="19:30" data-acc="rcb" data-scene="stadium">
+        <div className="lv-sticky">
+          <div className="lv-scene lv-stage">
+            <LoveScene
+              ref={stadiumRef}
+              kind="stadium"
+              colors={STADIUM}
+              className="lv-fill"
+              label="A stadium at night: the floodlights come on, the crowd's phone lights fill the stands, and a six sails out into the sky"
+            />
+          </div>
+          <div className="lv-copy">
+            <span className="lv-tag"><time>19:30</time>Evening, the IPL</span>
+            <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
+            <p className="lv-text">
+              I am from Bengaluru, so Royal Challengers Bengaluru was never really a choice.
+              And above every other player there is one: Virat Kohli, number 18.
+            </p>
+            <div className="lv-quotes">
+              <blockquote className="lv-q lv-q1">
+                <p>“He reminds me of myself.”</p>
+                <cite>Sir Viv Richards</cite>
+              </blockquote>
+              <blockquote className="lv-q lv-q2">
+                <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
+                <cite>Nasser Hussain</cite>
+              </blockquote>
+            </div>
           </div>
         </div>
       </section>
