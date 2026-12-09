@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 /**
  * Backdrop — the surface the work page sits on: polished obsidian, drawn by a
  * shader (src/lib/obsidian.js): conchoidal ripples, soft studio reflections
- * that bend along them, a faint gold sheen, and a light that follows the
+ * that bend along them, a faint crimson sheen, and a light that follows the
  * mouse. Until the shader is up, or if WebGL is unavailable, a plain dark
  * gradient stands in.
  *

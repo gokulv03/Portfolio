@@ -10,7 +10,7 @@
   --bg:   #050608;
   --bg-2: #0b0b0c;
 
-  --t1: #ededef;
+  --t1: #f5f2ed;
   --t2: rgba(237, 237, 239, 0.58);
   --t3: #8a8f98;
 
@@ -18,9 +18,14 @@
   --line-2: rgba(190, 195, 203, 0.24);
 
   /* amber signal — the single accent (reads as CRT/LED phosphor) */
-  --sig:     #ffb020;
-  --sig-br:  #ffc65c;
-  --sig-dim: rgba(255, 176, 32, 0.14);
+  /* crimson: the deep brand red (#8B0D1A) for fills and glows, a lifted
+     crimson for small text and hairlines so they stay readable on black,
+     and a middle tone for large display type */
+  --sig:      #e03a4c;
+  --sig-br:   #f26a78;
+  --sig-deep: #8b0d1a;
+  --sig-mid:  #b8162b;
+  --sig-dim:  rgba(224, 58, 76, 0.14);
 
   --display: 'Space Grotesk', sans-serif;
   --sans:    'Inter', sans-serif;
@@ -105,7 +110,7 @@ html.has-world .grid-bg { opacity: 0; }
 html.has-world .contact-blob { display: none; }
 html.has-world .proj-view-frame {
   background:
-    radial-gradient(90% 80% at 50% 100%, rgba(255, 176, 32, 0.05), transparent 70%),
+    radial-gradient(90% 80% at 50% 100%, rgba(224, 58, 76, 0.05), transparent 70%),
     rgba(6, 6, 7, 0.84);
 }
 
@@ -161,16 +166,16 @@ html.is-personal .backdrop { display: none; }
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
-  color: #060607;
-  background: var(--sig);
+  color: #f5f2ed;
+  background: var(--sig-deep);
   padding: 0.85rem 1.5rem;
   border-radius: var(--radius);
-  border: 1px solid var(--sig);
+  border: 1px solid #a8142a;
   transition: background 0.22s, box-shadow 0.22s, transform 0.22s;
 }
 .btn-solid:hover {
-  background: var(--sig-br);
-  box-shadow: 0 0 0 1px var(--sig-br), 0 10px 34px rgba(255, 176, 32, 0.22);
+  background: #a8122a;
+  box-shadow: 0 0 0 1px #c41e34, 0 10px 34px rgba(196, 22, 44, 0.32);
   transform: translateY(-2px);
 }
 .btn-line, .project-btn {
@@ -366,7 +371,7 @@ html.is-personal .backdrop { display: none; }
   padding: 0.06em 0 0.16em;
   margin: -0.06em 0 -0.16em;
 }
-.ht-word:first-child { color: var(--sig); }
+.ht-word:first-child { color: var(--sig-mid); }
 .ht-char { display: inline-block; transform: translateY(118%); }
 .hero.is-ready .ht-char {
   animation: ht-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -378,7 +383,7 @@ html.is-personal .backdrop { display: none; }
    and shows its own slice of one shared highlight, positioned by --glint */
 .hero-title { position: relative; }
 .hero-title .ht-word { --ink: var(--t1); }
-.hero-title .ht-word:first-child { --ink: var(--sig); }
+.hero-title .ht-word:first-child { --ink: var(--sig-mid); }
 .hero-title.has-glint .ht-char {
   padding: 0.1em 0.06em 0.24em;
   margin: -0.1em -0.06em -0.24em;
@@ -417,14 +422,14 @@ html.is-personal .backdrop { display: none; }
   border: 1px solid var(--line-2);
   border-radius: var(--radius);
   background:
-    radial-gradient(120% 140% at 50% 0%, rgba(255, 176, 32, 0.05), transparent 60%),
+    radial-gradient(120% 140% at 50% 0%, rgba(224, 58, 76, 0.05), transparent 60%),
     #08080a;
   overflow: hidden;
   box-shadow:
     inset 0 0 60px rgba(0, 0, 0, 0.6),
     0 24px 60px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(255, 176, 32, 0.06),
-    0 0 70px rgba(255, 176, 32, 0.09);
+    0 0 0 1px rgba(224, 58, 76, 0.06),
+    0 0 70px rgba(224, 58, 76, 0.09);
 }
 /* screen glass: faint scan lines and a soft highlight across the top */
 .scope-frame::after {
@@ -457,7 +462,7 @@ html.is-personal .backdrop { display: none; }
   width: 46px; height: 46px;
   margin: -23px 0 0 -23px;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, rgba(255, 214, 140, 0.95) 14%, rgba(255, 176, 32, 0.45) 34%, transparent 70%);
+  background: radial-gradient(circle, #fff 0%, rgba(255, 196, 202, 0.95) 14%, rgba(224, 58, 76, 0.45) 34%, transparent 70%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -643,7 +648,7 @@ html.is-booting { overflow: hidden; }
 /* tags power on one after another when their row arrives */
 @keyframes tag-on {
   0%   { opacity: 0.18; }
-  35%  { opacity: 1; color: var(--sig); border-color: var(--sig); box-shadow: 0 0 14px rgba(255, 176, 32, 0.3); }
+  35%  { opacity: 1; color: var(--sig); border-color: var(--sig); box-shadow: 0 0 14px rgba(224, 58, 76, 0.3); }
   100% { opacity: 1; }
 }
 .skill-card.is-lit .skill-tag {
@@ -687,7 +692,7 @@ html.is-booting { overflow: hidden; }
   transition: padding-left 0.35s ease, background 0.3s;
 }
 .proj-row:last-child { border-bottom: 1px solid var(--line); }
-.proj-row:hover { padding-left: 1rem; background: rgba(255, 176, 32, 0.03); }
+.proj-row:hover { padding-left: 1rem; background: rgba(224, 58, 76, 0.03); }
 .proj-row-num { font-family: var(--mono); font-size: 0.82rem; color: var(--sig); }
 .proj-row-title {
   font-family: var(--display);
@@ -732,7 +737,7 @@ html.is-booting { overflow: hidden; }
 }
 .proj-stage.has-view .proj-row-title { font-size: clamp(1.3rem, 2.3vw, 1.8rem); }
 .proj-stage.has-view .proj-row-cat { display: none; }
-.proj-row.is-active { background: rgba(255, 176, 32, 0.03); }
+.proj-row.is-active { background: rgba(224, 58, 76, 0.03); }
 /* in the scroll scene, an amber line along the active row shows how far
    scroll is through that project's step (--step is set in Projects.jsx) */
 .proj-stage.has-view .proj-row { position: relative; }
@@ -752,7 +757,7 @@ html.is-booting { overflow: hidden; }
   aspect-ratio: 1 / 1;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: radial-gradient(90% 80% at 50% 100%, rgba(255, 176, 32, 0.05), transparent 70%);
+  background: radial-gradient(90% 80% at 50% 100%, rgba(224, 58, 76, 0.05), transparent 70%);
 }
 .proj-view-meta {
   display: flex;
@@ -974,12 +979,12 @@ html.is-booting { overflow: hidden; }
 .edu-node.reached {
   border-color: var(--sig);
   background: var(--sig-dim);
-  box-shadow: 0 0 10px rgba(255, 176, 32, 0.35);
+  box-shadow: 0 0 10px rgba(224, 58, 76, 0.35);
 }
 .edu-node.active {
   background: var(--sig);
   border-color: var(--sig);
-  box-shadow: 0 0 12px rgba(255, 176, 32, 0.5);
+  box-shadow: 0 0 12px rgba(224, 58, 76, 0.5);
 }
 .edu-card {
   padding: 0 0 0.4rem;
@@ -1037,7 +1042,7 @@ html.is-booting { overflow: hidden; }
   margin: 0 auto;
   width: min(720px, 96vw);
   height: min(460px, 60vw);
-  background: radial-gradient(circle at 50% 100%, rgba(255, 176, 32, 0.16), transparent 62%);
+  background: radial-gradient(circle at 50% 100%, rgba(224, 58, 76, 0.16), transparent 62%);
   z-index: -1;
   pointer-events: none;
 }

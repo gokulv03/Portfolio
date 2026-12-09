@@ -46,7 +46,7 @@ export default function SignalScope() {
 
     const GRID = 'rgba(150, 155, 163, 0.09)'
     const GRID_HAIR = 'rgba(150, 155, 163, 0.045)'
-    const SIG = '#ffb020'
+    const SIG = '#e03a4c'
 
     const drawGraticule = () => {
       ctx.clearRect(0, 0, w, h)
@@ -100,7 +100,7 @@ export default function SignalScope() {
       // wide halo: the light the beam spills onto the screen around it
       c.shadowColor = SIG
       c.shadowBlur = 22
-      c.strokeStyle = 'rgba(255, 176, 32, 0.15)'
+      c.strokeStyle = 'rgba(224, 58, 76, 0.16)'
       c.lineWidth = 5
       path()
 
@@ -112,14 +112,14 @@ export default function SignalScope() {
       c.shadowBlur = 0
 
       // hot core
-      c.strokeStyle = 'rgba(255, 238, 200, 0.95)'
+      c.strokeStyle = 'rgba(255, 214, 218, 0.95)'
       c.lineWidth = 1
       path()
 
       // leading sample dot
       const headX = w - 2
       const headY = midY - sample(headX, t) * amp
-      c.fillStyle = '#ffe7b8'
+      c.fillStyle = '#ffd6da'
       c.shadowColor = SIG
       c.shadowBlur = 18
       c.beginPath()

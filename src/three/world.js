@@ -44,8 +44,9 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 // (the bus you ride, its pulses, the launch coils), not the whole board
 const BG = 0x050608
 const FILL = 0x0e0e10
-const AMBER = 0xffb020
-const AMBER_BR = 0xffc65c
+// the signal colour (named AMBER from the original palette): now crimson
+const AMBER = 0xd9243a
+const AMBER_BR = 0xff7482
 const COOL = 0x9ba0a8
 const SLATE_HI = 0xc6cad0
 
@@ -669,8 +670,8 @@ export function createWorld(canvas, { lite = false, bars = null } = {}) {
       const p = ledPlan[i]
       const on = ((time + p.phase) % p.period) / p.period < p.duty ? 1 : 0.06
       ledColor[i * 3] = (p.warm ? 1 : 0.84) * on
-      ledColor[i * 3 + 1] = (p.warm ? 0.69 : 0.87) * on
-      ledColor[i * 3 + 2] = (p.warm ? 0.13 : 0.92) * on
+      ledColor[i * 3 + 1] = (p.warm ? 0.2 : 0.87) * on
+      ledColor[i * 3 + 2] = (p.warm ? 0.26 : 0.92) * on
     }
     ledGeo.attributes.color.needsUpdate = true
   }

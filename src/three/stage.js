@@ -16,7 +16,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
  */
 // the colour of the live parts. Amber, unless a stage asks for another accent
 // (the personal page is blue); it is set just before each model is built.
-let AMBER = 0xffb020
+let AMBER = 0xe03a4c
 const COOL = 0x9ba0a8
 
 /* ── per-stage material / geometry kit (so one dispose() frees everything) ── */
@@ -521,7 +521,7 @@ const BUILDERS = {
  * screen, the tab is visible and motion is allowed.
  */
 export function createStage(canvas, {
-  kind = 'mcu', reduce = false, fill = 0x060607, accent = 0xffb020, threshold = 0.4,
+  kind = 'mcu', reduce = false, fill = 0x060607, accent = 0xe03a4c, threshold = 0.4,
 } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))

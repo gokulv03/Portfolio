@@ -8,8 +8,8 @@
  *   light     a soft studio light (upper left) reflected in the glass; the
  *             reflection bends along the ridges, as it does on real stone.
  *             A second, smaller light follows the mouse.
- *   sheen     inside the reflections, a faint warm shimmer, as in gold sheen
- *             obsidian, which ties in with the site's amber
+ *   sheen     inside the reflections, a faint crimson shimmer, as in mahogany
+ *             obsidian, which ties in with the site's crimson
  *
  * Drawn at a reduced resolution (it is all soft light, so the scaling never
  * shows) and only redrawn while the light is moving.
@@ -86,9 +86,9 @@ void main() {
 
   // the glass: near black with a cool cast, a touch of depth in the dips
   vec3 col = vec3(0.012, 0.013, 0.017) * (0.85 + 0.3 * smoothstep(-1.0, 1.0, h * 0.6));
-  // reflections: cool white, with a warm gold shimmer riding the ridges
+  // reflections: cool white, with a faint crimson shimmer riding the ridges
   float shimmer = smoothstep(0.35, 1.0, sin(h * 3.2 + p.x * 2.0) * 0.5 + 0.5);
-  vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(1.0, 0.74, 0.34), shimmer * 0.55);
+  vec3 tint = mix(vec3(0.80, 0.86, 1.0), vec3(0.92, 0.22, 0.28), shimmer * 0.5);
   col += light * tint;
   // thin glints along the shell ridges that face the key light: this is
   // what makes the surface read as polished glass rather than paint
@@ -96,7 +96,7 @@ void main() {
   float glint = pow(max(dot(n, H), 0.0), 900.0);
   vec3 Hm = normalize(normalize(vec3((uMouse.x * aspect - p.x) * 1.6, uMouse.y - p.y, 0.7)) + vec3(0.0, 0.0, 1.0));
   float glintM = pow(max(dot(n, Hm), 0.0), 160.0) * uMouseOn * exp(-dot(mq, mq) * 3.0);
-  col += vec3(0.82, 0.88, 1.0) * glint * 0.06 + mix(vec3(0.85, 0.9, 1.0), vec3(1.0, 0.76, 0.38), shimmer * 0.6) * glintM * 0.16;
+  col += vec3(0.82, 0.88, 1.0) * glint * 0.06 + mix(vec3(0.85, 0.9, 1.0), vec3(0.95, 0.28, 0.33), shimmer * 0.55) * glintM * 0.16;
 
   // the edges of the slab fall into darkness
   vec2 c = vUv - 0.5;
