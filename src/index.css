@@ -267,7 +267,7 @@ html.is-personal .backdrop { display: none; }
   margin-left: 3px;
   border-radius: 50%;
   background: var(--sig-br);
-  box-shadow: 0 0 8px 1px rgba(224, 58, 76, 0.55);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--sig) 55%, transparent);
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .brand:hover { color: #fff; }
@@ -344,7 +344,7 @@ html.is-personal .backdrop { display: none; }
   width: 7px; height: 7px;
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0%, var(--sig-br) 40%, var(--sig) 64%, transparent 74%);
-  box-shadow: 0 0 10px 2px rgba(224, 58, 76, 0.45);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--sig) 45%, transparent);
   transform: translateY(calc(var(--at, 0) * var(--pitch) + var(--past, 0) * var(--gap)));
   transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1);
   pointer-events: none;
@@ -540,7 +540,7 @@ html.is-personal .backdrop { display: none; }
   position: absolute;
   left: 0; right: 0; bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, var(--sig) 0%, rgba(224, 58, 76, 0.35) 60%, rgba(224, 58, 76, 0.12) 100%);
+  background: linear-gradient(90deg, var(--sig) 0%, color-mix(in srgb, var(--sig) 35%, transparent) 60%, color-mix(in srgb, var(--sig) 12%, transparent) 100%);
 }
 .hero-cta-line::after {
   content: '';
@@ -549,7 +549,7 @@ html.is-personal .backdrop { display: none; }
   width: 7px; height: 7px;
   border-radius: 50%;
   background: radial-gradient(circle, #fff 0%, var(--sig-br) 40%, var(--sig) 64%, transparent 74%);
-  box-shadow: 0 0 10px 2px rgba(224, 58, 76, 0.45);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--sig) 45%, transparent);
   opacity: 0;
 }
 .hero-cta:hover .hero-cta-line::after,
@@ -1615,9 +1615,8 @@ html.is-booting { overflow: hidden; }
 }
 .veil.is-on { opacity: 1; }
 
-/* ── Personal page (/personal). The work page is amber on a circuit board;
-      this one is blue on black, with a network of light behind the text
-      (Mind.jsx). The accent tokens are swapped on <html>, so the rail, the
+/* ── Personal page (/personal). The work page is crimson on obsidian;
+      this one is blue on black, words only. The accent tokens are swapped on <html>, so the rail, the
       brand mark and the progress line turn blue with it. ── */
 html.is-personal {
   --sig-mid: #5a9dff;
@@ -1629,23 +1628,12 @@ html.is-personal {
 }
 html.is-personal body { background: #000; }
 
-.mind {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100lvh;
-  max-width: none;
-  z-index: 0;
-  pointer-events: none;
-}
 .personal {
   position: relative;
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 0 clamp(1.25rem, 5vw, 3rem);
 }
-.personal > :not(.mind) { position: relative; z-index: 1; }
 
 .pj-head {
   min-height: 100vh;
@@ -1691,43 +1679,28 @@ html.is-personal body { background: #000; }
   color: var(--t3);
 }
 
-/* the model for the current moment, held at the centre of the network */
-.pj-stage {
-  position: fixed !important;
-  left: 70vw; top: 50vh;
-  width: min(33vw, 60vh);
-  aspect-ratio: 1 / 0.9;
-  transform: translate(-50%, -50%) scale(0.92);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.pj-stage.is-on { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }
-.pj-stage-hint {
-  position: absolute;
-  left: 0; right: 0; bottom: -1.4rem;
-  text-align: center;
-  font-family: var(--mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--t3);
-}
 .pj-list { list-style: none; }
 /* one moment at a time: the one crossing the middle of the screen is in focus */
 .pj-moment {
   position: relative;
-  min-height: 74vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.9rem;
-  max-width: 31rem;
+  min-height: 62vh;
+  display: grid;
+  grid-template-columns: clamp(4.5rem, 10vw, 8rem) minmax(0, 34rem);
+  align-content: center;
+  align-items: baseline;
   opacity: 0.22;
   transform: translateY(10px);
   transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .pj-moment.is-active { opacity: 1; transform: none; }
+.pj-num {
+  font-family: var(--name);
+  font-style: italic;
+  font-size: clamp(2.4rem, 5vw, 3.6rem);
+  line-height: 1;
+  color: var(--sig);
+}
+.pj-moment-body { display: flex; flex-direction: column; gap: 0.9rem; }
 .pj-tag {
   font-family: var(--mono);
   font-size: 0.62rem;
@@ -1762,21 +1735,10 @@ html.is-personal body { background: #000; }
   color: var(--t1);
 }
 
-@media (max-width: 880px) {
-  /* the network sits behind the copy here, so give the words a pool of black */
-  .pj-moment, .pj-head, .pj-end { max-width: none; }
-  /* model in the upper part of the screen, the words below it */
-  .pj-stage { left: 50vw; top: 27vh; width: min(84vw, 40vh); }
-  .pj-stage-hint { display: none; }
-  .pj-moment { min-height: 100vh; justify-content: flex-end; padding-bottom: 16vh; }
-  .pj-moment::before {
-    content: '';
-    position: absolute;
-    inset: 46% -1rem 6%;
-    z-index: -1;
-    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.8), transparent);
-    pointer-events: none;
-  }
+.pj-back { margin-top: 0.4rem; }
+.pj-back:hover .hero-cta-arrow { transform: translateX(-5px); }
+@media (max-width: 680px) {
+  .pj-moment { grid-template-columns: 1fr; gap: 1rem; min-height: 70vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .veil, .pj-head, .pj-moment { transition: none; }
