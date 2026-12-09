@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
+import SigLine from './SigLine.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -90,6 +91,7 @@ export default function Education() {
       <SplitHeading as="h2" className="section-title">
         Education
       </SplitHeading>
+      <SigLine className="under-title" />
 
       <div className="edu-timeline">
         <div className="edu-items">

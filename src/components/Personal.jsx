@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Mind from './Mind.jsx'
 import Miniature from './Miniature.jsx'
 import Decode from './Decode.jsx'
+import SigLine from './SigLine.jsx'
 
 /**
  * Personal — a separate page (at /personal), off the main scroll: the story
@@ -97,7 +98,8 @@ export default function Personal({ ready, onHome }) {
       {/* the opening counts as "before the story": nothing lit yet */}
       <header className="pj-head" data-moment="-1">
         <span className="pj-eyebrow"><Decode text="Personal" active={ready} /></span>
-        <h1 className="pj-title">How I got here</h1>
+        <h1 className="pj-title">How I got <em>here</em></h1>
+        <SigLine className="pj-line" />
         <p className="pj-lede">The part of the story that does not fit on a CV.</p>
         <span className="pj-hint">Scroll</span>
       </header>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import Miniature from './Miniature.jsx'
+import SigLine from './SigLine.jsx'
 
 /**
  * ProjectModal — detail view that opens on click: a draggable 3D miniature
@@ -93,6 +94,7 @@ export default function ProjectModal({ project, onClose }) {
             )}
           </header>
 
+          <SigLine className="pm-line" />
           <div className="pm-body">
             <motion.div className="pm-col-main" {...settle(0.38)}>
               <span className="pm-label">Overview</span>

@@ -138,23 +138,77 @@ html.has-world .proj-view-frame {
 html.is-personal .backdrop { display: none; }
 
 /* ── Typography helpers ── */
+/* headlines share the name's serif; labels stay mono, body text stays sans */
 .section-title {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.9rem, 4.6vw, 3.2rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
   color: var(--t1);
-  margin: 0 0 2.4rem;
+  margin: 0 0 1.1rem;
   display: block;
 }
-.section-title .sh-word {
-  background: linear-gradient(180deg, #f3f7f8 30%, rgba(228,236,238,0.62) 130%);
-  -webkit-background-clip: text;
-          background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+.section-title .sh-word { color: var(--t1); padding-right: 0.04em; }
+/* the accent word: italic, in the display crimson (as in the reference) */
+.section-title .sh-accent { font-style: italic; color: var(--sig-mid); padding-right: 0.08em; }
+
+/* ── The signature line (SigLine.jsx): a hairline with one glowing point that
+      travels a short way along it when it comes into view, leaving a lit
+      trace, like a signal on a copper track ── */
+.sig-line {
+  position: relative;
+  display: block;
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--line-2) 0%, var(--line) 55%, transparent 100%);
+  --at: 30%;
 }
+.sig-line.is-center {
+  background: linear-gradient(90deg, transparent 0%, var(--line) 22%, var(--line-2) 50%, var(--line) 78%, transparent 100%);
+  --at: 50%;
+}
+/* the lit trace behind the point */
+.sig-line::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  height: 1px;
+  width: 0;
+  background: linear-gradient(90deg, transparent, var(--sig) 80%, var(--sig-br));
+  opacity: 0.9;
+  transition: width 1.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.sig-line.is-center::before {
+  left: 50%;
+  width: 0;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--sig) 40%, var(--sig-br) 50%, var(--sig) 60%, transparent);
+  transition: width 1.3s cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* the point */
+.sig-line::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 0;
+  width: 9px; height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--sig-br) 38%, var(--sig) 62%, transparent 72%);
+  box-shadow: 0 0 8px 2px color-mix(in srgb, var(--sig) 55%, transparent), 0 0 26px 6px var(--sig-dim);
+  opacity: 0;
+  transition: left 1.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.4s ease;
+}
+.sig-line.is-center::after { left: 50%; }
+.sig-line.is-lit::before { width: var(--at); }
+.sig-line.is-center.is-lit::before { width: 46%; }
+.sig-line.is-lit::after { left: var(--at); opacity: 1; }
+.sig-line.is-still::before, .sig-line.is-still::after { transition: none; }
+
+.sig-line.under-title { max-width: 520px; margin-bottom: 2.4rem; }
+.sig-line.contact-line { margin-top: clamp(3rem, 8vh, 5rem); }
+.sig-line.pm-line { width: auto; margin: 0 clamp(1.5rem, 4vw, 3rem); }
+.sig-line.pj-line { max-width: 360px; }
 
 /* ── Buttons ── */
 .btn-solid {
@@ -604,11 +658,11 @@ html.is-booting { overflow: hidden; }
 }
 .stat b {
   display: block;
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(2rem, 4vw, 2.9rem);
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 5vw, 3.6rem);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.005em;
   color: var(--t1);
 }
 .stat span {
@@ -695,11 +749,11 @@ html.is-booting { overflow: hidden; }
 .proj-row:hover { padding-left: 1rem; background: rgba(224, 58, 76, 0.03); }
 .proj-row-num { font-family: var(--mono); font-size: 0.82rem; color: var(--sig); }
 .proj-row-title {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
   line-height: 1.06;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
   color: var(--t1);
   transition: color 0.25s;
 }
@@ -735,7 +789,7 @@ html.is-booting { overflow: hidden; }
   gap: 1.4rem;
   padding: 2.3rem 1rem;
 }
-.proj-stage.has-view .proj-row-title { font-size: clamp(1.3rem, 2.3vw, 1.8rem); }
+.proj-stage.has-view .proj-row-title { font-size: clamp(1.6rem, 2.6vw, 2.15rem); }
 .proj-stage.has-view .proj-row-cat { display: none; }
 .proj-row.is-active { background: rgba(224, 58, 76, 0.03); }
 /* in the scroll scene, an amber line along the active row shows how far
@@ -796,11 +850,11 @@ html.is-booting { overflow: hidden; }
 .more-num { font-family: var(--mono); font-size: 0.82rem; color: var(--t3); padding-top: 0.35rem; }
 .more-main { display: flex; flex-direction: column; gap: 0.5rem; }
 .more-title {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.8vw, 2.1rem);
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
 }
 .more-cat {
   font-family: var(--mono);
@@ -886,17 +940,16 @@ html.is-booting { overflow: hidden; }
 }
 .pm-num { color: var(--sig); }
 .pm-title {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.7rem, 4vw, 2.6rem);
-  letter-spacing: -0.02em;
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.6vw, 3.2rem);
+  letter-spacing: -0.005em;
   line-height: 1.04;
   margin-top: 0.7rem;
 }
 .pm-lede { color: var(--t2); margin-top: 0.8rem; max-width: 60ch; line-height: 1.6; }
 
 .pm-body {
-  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 1.6fr 1fr;
   gap: clamp(1.5rem, 3.5vw, 3rem);
@@ -1003,11 +1056,11 @@ html.is-booting { overflow: hidden; }
 }
 .edu-period.current { color: var(--sig); }
 .edu-degree {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
-  line-height: 1.16;
-  letter-spacing: -0.02em;
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+  line-height: 1.1;
+  letter-spacing: -0.005em;
 }
 .edu-school { font-size: 0.95rem; color: var(--t2); font-weight: 500; }
 .edu-location { color: var(--t3); font-weight: 400; }
@@ -1055,7 +1108,7 @@ html.is-booting { overflow: hidden; }
   flex-direction: column;
   align-items: center;
 }
-.contact-title { font-size: clamp(2.4rem, 6.5vw, 4.4rem); margin: 0 0 1.2rem; }
+.contact-title { font-size: clamp(3rem, 8vw, 5.6rem); margin: 0 0 1.2rem; }
 .contact-lede {
   color: var(--t2);
   max-width: 46ch;
@@ -1093,14 +1146,13 @@ html.is-booting { overflow: hidden; }
 .contact-copy:hover, .contact-copy.is-done { color: var(--sig); border-color: var(--sig); background: var(--sig-dim); }
 
 .contact-grid {
-  margin-top: clamp(3rem, 8vh, 5rem);
+  margin-top: 0;
   width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem 2rem;
   text-align: left;
   padding-top: 2.2rem;
-  border-top: 1px solid var(--line);
 }
 .contact-col { display: flex; flex-direction: column; gap: 0.55rem; }
 .contact-col-h {
@@ -1185,6 +1237,7 @@ html.is-booting { overflow: hidden; }
       (Mind.jsx). The accent tokens are swapped on <html>, so the rail, the
       brand mark and the progress line turn blue with it. ── */
 html.is-personal {
+  --sig-mid: #5a9dff;
   --bg:      #000000;
   --bg-2:    #05070b;
   --sig:     #3f8cff;
@@ -1237,13 +1290,14 @@ html.is-personal body { background: #000; }
 }
 .pj-eyebrow::before { content: ''; width: 26px; height: 1px; background: var(--sig); }
 .pj-title {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: clamp(2.6rem, 6.4vw, 4.6rem);
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(3.2rem, 7.6vw, 5.6rem);
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.005em;
   color: var(--t1);
 }
+.pj-title em { font-style: italic; color: var(--sig-mid); padding-right: 0.06em; }
 .pj-lede { font-size: clamp(1rem, 1.5vw, 1.12rem); color: var(--t2); max-width: 36ch; }
 .pj-hint {
   margin-top: 1.4rem;
@@ -1299,11 +1353,11 @@ html.is-personal body { background: #000; }
   color: var(--sig);
 }
 .pj-moment-title {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
   line-height: 1.06;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.005em;
   color: var(--t1);
 }
 .pj-moment-text { font-size: clamp(1rem, 1.6vw, 1.14rem); line-height: 1.7; color: rgba(228, 236, 238, 0.78); }
@@ -1318,10 +1372,10 @@ html.is-personal body { background: #000; }
   padding-bottom: 6rem;
 }
 .pj-end-line {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: clamp(1.4rem, 3vw, 2rem);
-  letter-spacing: -0.02em;
+  font-family: var(--name);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  letter-spacing: -0.005em;
   color: var(--t1);
 }
 

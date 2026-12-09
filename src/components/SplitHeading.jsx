@@ -16,6 +16,7 @@ export default function SplitHeading({
   className = '',
   delay     = 0,
   end       = 'top 18%', // where the reveal completes; raise it for headings near the page end
+  accent    = false,     // set the last word in the accent: italic, in the brand colour
 }) {
   const ref  = useRef(null)
   const text = String(children)
@@ -64,7 +65,7 @@ export default function SplitHeading({
             lineHeight:    '1.08',
           }}
         >
-          <span className="sh-word" style={{ display: 'inline-block' }}>
+          <span className={`sh-word${accent && i === words.length - 1 ? ' sh-accent' : ''}`} style={{ display: 'inline-block' }}>
             {word}
           </span>
           {i < words.length - 1 && (

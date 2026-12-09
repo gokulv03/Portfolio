@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
+import SigLine from './SigLine.jsx'
 import Miniature from './Miniature.jsx'
 import Decode from './Decode.jsx'
 
@@ -131,6 +132,7 @@ export default function About() {
         <SplitHeading as="h2" className="section-title">
           Profile
         </SplitHeading>
+        <SigLine className="under-title" />
 
         <div className="about-top">
           <div className="about-intro">

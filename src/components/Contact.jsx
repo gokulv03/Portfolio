@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
+import SigLine from './SigLine.jsx'
 import Decode from './Decode.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -91,7 +92,7 @@ export default function Contact() {
 
       <div className="contact-content">
         {/* the page ends here, so the reveal has to finish before the last pixel */}
-        <SplitHeading as="h2" className="section-title contact-title" end="top 62%">
+        <SplitHeading as="h2" className="section-title contact-title" end="top 62%" accent>
           Let&rsquo;s build something
         </SplitHeading>
 
@@ -106,6 +107,7 @@ export default function Contact() {
           <Decode text={copied ? 'Copied' : 'Copy address'} />
         </button>
 
+        <SigLine center className="contact-line" />
         <div className="contact-grid">
           <div className="contact-col">
             <span className="contact-col-h"><Decode text="Based in" /></span>

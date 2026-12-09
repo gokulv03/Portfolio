@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
+import SigLine from './SigLine.jsx'
 import Decode from './Decode.jsx'
 import ProjectModal from './ProjectModal.jsx'
 import Miniature from './Miniature.jsx'
@@ -149,9 +150,10 @@ export default function Projects() {
   return (
     <section className="projects" id="projects" ref={sectionRef}>
       <div className="proj-scene" ref={sceneRef}>
-      <SplitHeading as="h2" className="section-title">
+      <SplitHeading as="h2" className="section-title" accent>
         Selected work
       </SplitHeading>
+      <SigLine className="under-title" />
 
       {/* ── Flagship — clickable index; on wide screens the hovered project's
           3D miniature shows alongside. Details open in a modal. ── */}
