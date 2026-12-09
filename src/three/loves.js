@@ -10,6 +10,8 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
 import { carAt, leaderAt, MONZA, CORNERS, SECTORS, SPEED_TRAP } from '../lib/race.js'
 import { SHOTS, FIELD, chaseAt, RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
+import { HOME, PLACES, tripAt } from '../lib/travel.js'
+import { COAST } from '../lib/coast.js'
 
 /**
  * Scenes for the personal page ("Made in Bengaluru"). Same drawing style as
@@ -233,6 +235,133 @@ function buildVolley(k, C) {
   }
 }
 
+/* ── Bengaluru and the world: a line-drawn globe (coastlines over a dark
+      ball that hides the far side) that starts on Bengaluru and turns
+      towards Europe as flights arc out from home, nearest first. Each
+      landing leaves a point and a ring; the page labels them from
+      `markers` and hides the ones round the back. ── */
+function buildGlobe(k, C) {
+  const g = new Group()
+  const tilt = place(g, new Group())
+  const spin = place(tilt, new Group())
+  const R = 1
+  const v3 = (lat, lon, r = R) => {
+    const a = (lat * Math.PI) / 180, b = (lon * Math.PI) / 180
+    return new Vector3(Math.cos(a) * Math.sin(b) * r, Math.sin(a) * r, Math.cos(a) * Math.cos(b) * r)
+  }
+
+  // the dark ball: hides lines on the far side
+  spin.add(k.mesh(new SphereGeometry(R * 0.995, 64, 48), k.solid(0x050505, 1)))
+  // graticule every 30 degrees, very dim
+  const grat = []
+  for (let lat = -60; lat <= 60; lat += 30) {
+    for (let lon = 0; lon < 360; lon += 4) {
+      const a = v3(lat, lon, R * 1.001), b = v3(lat, lon + 4, R * 1.001)
+      grat.push(a.x, a.y, a.z, b.x, b.y, b.z)
+    }
+  }
+  for (let lon = 0; lon < 360; lon += 30) {
+    for (let lat = -88; lat < 88; lat += 4) {
+      const a = v3(lat, lon, R * 1.001), b = v3(lat + 4, lon, R * 1.001)
+      grat.push(a.x, a.y, a.z, b.x, b.y, b.z)
+    }
+  }
+  spin.add(k.lines(grat, k.line(COOL, 0.1)))
+  // coastlines
+  const coast = []
+  for (const l of COAST) {
+    for (let i = 0; i + 3 < l.length; i += 2) {
+      const a = v3(l[i + 1], l[i], R * 1.002), b = v3(l[i + 3], l[i + 2], R * 1.002)
+      coast.push(a.x, a.y, a.z, b.x, b.y, b.z)
+    }
+  }
+  spin.add(k.lines(coast, k.line(C.land, 0.62)))
+  // a soft rim
+  place(g, k.mesh(new TorusGeometry(R * 1.01, 0.004, 4, 120), k.solid(C.acc, 0.35)))
+
+  const ringAt = (v, color, size) => {
+    const r = k.mesh(new TorusGeometry(size, size * 0.09, 4, 36), k.solid(color, 1))
+    r.position.copy(v).multiplyScalar(1.004)
+    r.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), v.clone().normalize())
+    spin.add(r)
+    return r
+  }
+
+  const home = v3(HOME.lat, HOME.lon)
+  place(spin, k.mesh(new SphereGeometry(0.028, 16, 12), k.solid(C.home, 1))).position.copy(home)
+  const homeRing = ringAt(home, C.home, 0.05)
+  const dests = PLACES.map((pl) => {
+    const v = v3(pl.lat, pl.lon)
+    const dot = place(spin, k.mesh(new SphereGeometry(0.018, 12, 8), k.solid(C.acc, 1)))
+    dot.position.copy(v)
+    const ring = ringAt(v, C.acc, 0.04)
+    // the flight: a great circle from home, lifted off the surface
+    const ang = home.angleTo(v)
+    const lift = 0.06 + 0.16 * (ang / Math.PI)
+    const at = (u, out) => {
+      const s = Math.sin(ang)
+      const w0 = Math.sin((1 - u) * ang) / s, w1 = Math.sin(u * ang) / s
+      out.copy(home).multiplyScalar(w0).addScaledVector(v, w1)
+      return out.multiplyScalar(R + lift * Math.sin(u * Math.PI))
+    }
+    return { v, dot, ring, at }
+  })
+
+  const arcs = dynLines(k, spin, PLACES.length * 48)
+  const plane = place(spin, k.mesh(new SphereGeometry(0.022, 12, 8), k.solid(C.home, 1)))
+  const cA = new Color(C.acc), cH = new Color(C.home)
+  const a = new Vector3(), b = new Vector3()
+  const FROM = { lat: HOME.lat, lon: HOME.lon }, TO = { lat: 36, lon: 40 }, EU = { lat: 41, lon: 30 }
+
+  return {
+    group: g,
+    markers: [home, ...dests.map((d) => d.v)],
+    globe: { centre: new Vector3(), object: spin },
+    view: { yaw: 0, pitch: 0, dist: 6.4, target: [0, 0, 0], h: 0.1, z: 1 },
+    update(t, p) {
+      // the globe turns from home towards Europe as the trip begins
+      // then leans in over Europe as the flights land there
+      const turn = smooth(0.04, 0.4, p), lean = smooth(0.38, 0.78, p)
+      const lat = lerp(lerp(FROM.lat, TO.lat, turn), EU.lat, lean)
+      const lon = lerp(lerp(FROM.lon, TO.lon, turn), EU.lon, lean) + Math.sin(t * 0.25) * 1.5
+      tilt.rotation.x = (lat * Math.PI) / 180
+      spin.rotation.y = (-lon * Math.PI) / 180
+      g.scale.setScalar(lerp(1.14, 1, turn) * lerp(1, 1.42, lean))
+
+      const { i, u, since } = tripAt(p)
+      arcs.begin()
+      dests.forEach((d, n) => {
+        if (n > i) { d.dot.visible = d.ring.visible = false; return }
+        const upto = n === i ? u : 1
+        const live = n === i && u < 1
+        for (let q = 0; q < 46; q++) {
+          const u0 = q / 46, u1 = (q + 1) / 46
+          if (u0 >= upto) break
+          d.at(u0, a); d.at(Math.min(u1, upto), b)
+          if (live) {
+            // a comet: bright at the head, fading behind
+            const f0 = clamp01(1 - (upto - u0) * 2.4), f1 = clamp01(1 - (upto - Math.min(u1, upto)) * 2.4)
+            arcs.seg(a.x, a.y, a.z, b.x, b.y, b.z, cH, 0.18 + 0.82 * f0, 0.18 + 0.82 * f1)
+          } else {
+            arcs.seg(a.x, a.y, a.z, b.x, b.y, b.z, cA, 0.42, 0.42)
+          }
+        }
+        const landed = upto >= 1
+        d.dot.visible = d.ring.visible = landed
+        if (landed) {
+          const fresh = n === i ? 1 - since : 0
+          d.ring.scale.setScalar(1 + fresh * 1.6)
+          d.ring.material.opacity = 0.35 + 0.65 * fresh
+        }
+      })
+      arcs.end()
+      plane.visible = i >= 0 && u < 1
+      if (plane.visible) dests[i].at(u, plane.position)
+      homeRing.scale.setScalar(1 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.2)))
+    },
+  }
+}
+
 /* ── Formula 1: Monza, Ferrari's home, drawn as its two edges, with 44 (red)
       and 16 (yellow) racing one lap over scroll and trading the lead. ── */
 function buildF1(k, C) {
@@ -352,7 +481,7 @@ function buildF1(k, C) {
   }
 }
 
-const BUILDERS = { cricket: buildCricket, volley: buildVolley, f1: buildF1 }
+const BUILDERS = { cricket: buildCricket, volley: buildVolley, f1: buildF1, globe: buildGlobe }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
@@ -393,13 +522,25 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
     if (model.markers && onMarkers) {
       model.group.updateMatrixWorld()
       const w = canvas.clientWidth, h = canvas.clientHeight
+      const ball = model.globe
+      if (ball) ball.object.updateMatrixWorld()
       onMarkers(model.markers.map((m) => {
-        tmp.copy(m).applyMatrix4(model.group.matrixWorld).project(camera)
-        return [((tmp.x + 1) / 2) * w, ((1 - tmp.y) / 2) * h]
+        let back = false
+        if (ball) {
+          // facing away from the camera: behind the globe
+          tmp.copy(m).applyMatrix4(ball.object.matrixWorld)
+          nrm.copy(ball.centre).applyMatrix4(ball.object.matrixWorld)
+          nrm.subVectors(tmp, nrm)
+          back = nrm.dot(eye.subVectors(camera.position, tmp)) < 0.05
+          tmp.project(camera)
+        } else {
+          tmp.copy(m).applyMatrix4(model.group.matrixWorld).project(camera)
+        }
+        return [((tmp.x + 1) / 2) * w, ((1 - tmp.y) / 2) * h, back]
       }))
     }
   }
-  const tmp = new Vector3()
+  const tmp = new Vector3(), nrm = new Vector3(), eye = new Vector3()
   const loop = (now) => {
     if (!running) return
     raf = requestAnimationFrame(loop)

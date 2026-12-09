@@ -1794,6 +1794,44 @@ html.is-personal body { background: #050505; }
 .lv-volley[data-won="1"] .vb-score { color: #ffd23f; text-shadow: 0 0 16px rgba(255, 210, 63, 0.4); }
 .lv-volley[data-won="1"] .vb-state { color: var(--sig-br); }
 
+/* Bengaluru and the world: country names appear as each flight lands;
+   labels round the back of the globe hide */
+.lv-mark.is-back { opacity: 0 !important; }
+.lv-mark { transition: opacity 0.3s; }
+.gl-place { opacity: 0; }
+.gl-place.is-past { opacity: 1; }
+.lv-pin.gl-place em, .lv-pin.gl-home em { opacity: 0; transform: none; color: var(--t2); }
+.lv-pin.gl-place.is-on em { opacity: 1; color: #fff; text-shadow: 0 0 12px color-mix(in srgb, var(--sig) 80%, transparent); }
+.lv-pin.gl-home em { opacity: 1; color: #ffcf8a; }
+.gl-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.5rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  max-width: 30rem;
+}
+.gl-list li {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.38rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--sig) 22%, transparent);
+  border-radius: 999px;
+  color: var(--t3, #6d6a66);
+  transition: color 0.4s, border-color 0.4s, background 0.4s;
+}
+.gl-list li.is-on {
+  color: var(--t1);
+  border-color: color-mix(in srgb, var(--sig) 70%, transparent);
+  background: color-mix(in srgb, var(--sig) 12%, transparent);
+}
+.gl-count { text-align: right; color: var(--sig-br); }
+.gl-to { font-size: 1.05rem; text-align: right; color: var(--t1); }
+.gl-km { font-size: 0.82rem; text-align: right; color: var(--t2); }
+
 /* Formula 1 at Monza: the track with its corners labelled, a timing board,
    and the drivers' numbers; the leader's number fills */
 .lv-stage { right: -2vw; }
@@ -1990,3 +2028,9 @@ html.is-personal body { background: #050505; }
 img, video, canvas { max-width: 100%; display: block; }
 ::selection { background: var(--sig); color: #060607; }
 :focus-visible { outline: 2px solid var(--sig); outline-offset: 3px; border-radius: 2px; }
+
+/* the globe on phones: tighter country chips leave the globe more room */
+@media (max-width: 880px) {
+  .gl-list { gap: 0.3rem; margin-top: 0.9rem; }
+  .gl-list li { padding: 0.24rem 0.5rem; font-size: 0.56rem; letter-spacing: 0.1em; }
+}

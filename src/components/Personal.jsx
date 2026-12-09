@@ -6,6 +6,7 @@ import SigLine from './SigLine.jsx'
 import LoveScene from './LoveScene.jsx'
 import { gap, lapTime, leaderAt, LAP_SECONDS, CORNERS, SECTORS } from '../lib/race.js'
 import { SHOTS, FIELD, chaseAt, fieldFor, RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
+import { HOME, PLACES, tripAt } from '../lib/travel.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -26,6 +27,7 @@ const ACCENTS = {
 const CRICKET = { acc: 0xe3283a, gold: 0xd9a944 }
 const F1 = { acc: 0xe8251b, alt: 0xffcf1f }
 const VOLLEY = { acc: 0x3f7bff, ball: 0xffd23f }
+const GLOBE = { acc: 0xab8aee, home: 0xffcf8a, land: 0xb3a6d6 }
 
 export default function Personal({ ready, onHome }) {
   const rootRef = useRef(null)
@@ -35,6 +37,8 @@ export default function Personal({ ready, onHome }) {
   const marksRef = useRef(null)
   const crMarks = useRef(null)
   const vbMarks = useRef(null)
+  const globeRef = useRef(null)
+  const glMarks = useRef(null)
 
   useEffect(() => {
     const root = rootRef.current
@@ -66,6 +70,7 @@ export default function Personal({ ready, onHome }) {
             el.style.setProperty('--p', self.progress.toFixed(4))
             if (el.dataset.scene === 'cricket') chase(el, self.progress)
             if (el.dataset.scene === 'volley') rally(el, self.progress)
+            if (el.dataset.scene === 'globe') trip(el, self.progress)
             if (el.dataset.scene === 'f1') race(el, self.progress)
           },
         })
@@ -77,6 +82,7 @@ export default function Personal({ ready, onHome }) {
     root.querySelectorAll('.lv-ch').forEach((el) => {
       if (el.dataset.scene === 'cricket') chase(el, 0)
       if (el.dataset.scene === 'volley') rally(el, 0)
+      if (el.dataset.scene === 'globe') trip(el, 0)
     })
     ScrollTrigger.refresh()
     return () => {
@@ -116,16 +122,18 @@ export default function Personal({ ready, onHome }) {
     if (!box) return
     const marks = box.children
     const edge = box.clientWidth - 190
-    pts.forEach(([x, y], i) => {
+    pts.forEach(([x, y, back], i) => {
       const m = marks[i]
       if (!m) return
       m.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
       m.classList.toggle('is-flip', x > edge)
+      m.classList.toggle('is-back', !!back)
     })
   }
   const placeMarks = placer(marksRef)
   const placeCricket = placer(crMarks)
   const placeVolley = placer(vbMarks)
+  const placeGlobe = placer(glMarks)
 
   // the chase: scoreboard, and the field position the ball is going to
   const chase = (el, p) => {
@@ -154,6 +162,24 @@ export default function Personal({ ready, onHome }) {
     if (marks) [...marks].forEach((m, n) => {
       m.classList.toggle('is-on', n === Math.min(i, RALLY.length))
       m.classList.toggle('is-past', n < i)
+    })
+  }
+
+  // the trip: where the flight is going, how far, and the places reached
+  const trip = (el, p) => {
+    globeRef.current?.setProgress(p)
+    const { i, u, reached } = tripAt(p)
+    const to = i >= 0 ? PLACES[i] : null
+    el.querySelector('.gl-to').textContent = to ? to.name : HOME.name
+    el.querySelector('.gl-km').textContent = to ? `${Math.round(to.km * Math.min(1, u)).toLocaleString('en-GB')} km` : '0 km'
+    el.querySelector('.gl-count').textContent = `${reached} / ${PLACES.length}`
+    el.querySelectorAll('.gl-list li').forEach((li, n) => li.classList.toggle('is-on', n < reached))
+    const marks = glMarks.current?.children
+    if (marks) PLACES.forEach((pl, n) => {
+      const m = marks[n + 1]
+      // only the latest landing is named; the list in the copy keeps the rest
+      m.classList.toggle('is-past', n < reached)
+      m.classList.toggle('is-on', n === reached - 1)
     })
   }
 
@@ -297,6 +323,45 @@ export default function Personal({ ready, onHome }) {
             <span className="lv-label">S3</span><span className="f1-split">—</span>
             <span className="lv-label">Leader</span>
             <span className="f1-leadrow"><b className="f1-lead">44</b><span className="f1-gap">+0.000</span></span>
+          </div>
+        </div>
+      </section>
+
+      {/* Bengaluru and the world: home, and the flights out of it */}
+      <section className="lv-ch lv-globe" data-acc="bengaluru" data-scene="globe">
+        <div className="lv-sticky">
+          <div className="lv-scene lv-stage">
+            <LoveScene
+              ref={globeRef}
+              kind="globe"
+              colors={GLOBE}
+              className="lv-fill"
+              label="A globe: flights from Bengaluru to Dubai and across Europe"
+              onMarkers={placeGlobe}
+            />
+            <div className="lv-marks" ref={glMarks} aria-hidden="true">
+              <span className="lv-mark lv-pin gl-home is-past"><em>{HOME.name}</em></span>
+              {PLACES.map((pl) => (
+                <span className="lv-mark lv-pin gl-place" key={pl.name}><em>{pl.name}</em></span>
+              ))}
+            </div>
+          </div>
+          <div className="lv-copy">
+            <span className="lv-tag">Bengaluru &amp; the world</span>
+            <h2 className="lv-title">Home, and <em>everywhere after</em></h2>
+            <p className="lv-text">
+              Bengaluru is home, the city I always come back to. From there I love going
+              out and seeing the world, and the map keeps filling in:
+            </p>
+            <ul className="gl-list">
+              {PLACES.map((pl) => <li key={pl.name}>{pl.name}</li>)}
+            </ul>
+          </div>
+          <div className="lv-board gl-board" aria-hidden="true">
+            <span className="lv-label">From Bengaluru</span>
+            <span className="gl-count">0 / {PLACES.length}</span>
+            <span className="lv-label">To</span><span className="gl-to">Bengaluru</span>
+            <span className="lv-label">As the crow flies</span><span className="gl-km">0 km</span>
           </div>
         </div>
       </section>
