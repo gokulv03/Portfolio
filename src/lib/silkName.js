@@ -102,8 +102,9 @@ void main() {
   vec3 hue = iris(h * 0.9 + n.x * 0.35 - n.y * 0.25 + uTime * 0.03);
   vec3 film = hue * (0.2 + 0.95 * diff) + spec * 0.7 + sheen * hue * 0.35;
 
-  float m = texture(uTrail, vUv).r;
-  m = smoothstep(0.0, 1.0, m);
+  // the faintest remains of the fade (8-bit rounding never quite reaches zero)
+  // are ignored, so nothing lingers once the cursor has gone
+  float m = smoothstep(0.05, 0.9, texture(uTrail, vUv).r);
   vec3 col = mix(silver, film, m);
   outColor = vec4(col * mask, mask);
 }`
@@ -229,27 +230,25 @@ export function createSilkName(title) {
   window.addEventListener('blur', onLeave)
   window.addEventListener('scroll', onLeave, { passive: true })
   let trailEnergy = 0
-  let wiped = true
   const stepTrail = (dt) => {
     const w = trail.width, h = trail.height
     tctx.globalCompositeOperation = 'destination-out'
-    tctx.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 1.8)})`
+    // fast fade: the parts the cursor has left go back to silver within a
+    // fraction of a second, one after another, while it moves on
+    tctx.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 7)})`
     tctx.fillRect(0, 0, w, h)
     tctx.globalCompositeOperation = 'lighter'
     if (pointer) {
-      const x = pointer.x / 4, y = pointer.y / 4, rad = (fontPx * 0.95) / 4
+      const x = pointer.x / 4, y = pointer.y / 4, rad = (fontPx * 0.8) / 4
       const g = tctx.createRadialGradient(x, y, 0, x, y, rad)
-      g.addColorStop(0, `rgba(255,255,255,${Math.min(0.35, dt * 7)})`)
+      g.addColorStop(0, `rgba(255,255,255,${1 - Math.exp(-dt * 9)})`)
       g.addColorStop(1, 'rgba(255,255,255,0)')
       tctx.fillStyle = g
       tctx.fillRect(x - rad, y - rad, rad * 2, rad * 2)
       trailEnergy = 1
     } else {
-      trailEnergy = Math.max(0, trailEnergy - dt * 0.4)
-      // 8-bit fading never quite reaches zero: wipe what is left once it has faded
-      if (trailEnergy === 0 && !wiped) { tctx.clearRect(0, 0, w, h); wiped = true }
+      trailEnergy = Math.max(0, trailEnergy - dt * 3)
     }
-    if (pointer) wiped = false
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, trailTex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, trail)
