@@ -4,6 +4,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger'
 import Decode from './Decode.jsx'
 import SigLine from './SigLine.jsx'
 import LoveScene from './LoveScene.jsx'
+import DaySky from './DaySky.jsx'
 import { gap, lapTime, leaderAt, LAP_SECONDS, CORNERS, SECTORS } from '../lib/race.js'
 import { RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
 import { HOME, PLACES, tripAt } from '../lib/travel.js'
@@ -11,9 +12,10 @@ import { HOME, PLACES, tripAt } from '../lib/travel.js'
 gsap.registerPlugin(ScrollTrigger)
 
 /**
- * Personal — "Made in Bengaluru", a separate page (at /personal): the things
- * I love, one chapter each. Every chapter brings its own accent colour; as a
- * chapter takes the screen the page's accent tokens blend into it, so the
+ * Personal — "Made in Bengaluru", a separate page (at /personal): one Sunday,
+ * dawn to midnight, spent on the things I love. Each chapter has its time of
+ * day (data-time); DaySky turns that into a sky, a sun, a moon and a clock.
+ * Every chapter also brings its own accent colour; as a chapter takes the screen the page's accent tokens blend into it, so the
  * rail, the brand mark and the glow behind the page change mood with it.
  * Chapters with a 3D scene hold it on screen (sticky) while scroll plays it.
  */
@@ -168,39 +170,57 @@ export default function Personal({ ready, onHome }) {
   return (
     <main className={`personal loves${ready ? ' is-ready' : ''}`} ref={rootRef}>
       <div className="lv-glow" aria-hidden="true" />
+      <DaySky rootRef={rootRef} />
 
-      <header className="lv-open" data-acc="bengaluru">
+      <header className="lv-open" data-acc="bengaluru" data-time="06:40">
         <span className="pj-eyebrow"><Decode text="Personal" active={ready} /></span>
         <h1 className="lv-open-title">Made in <em>Bengaluru</em></h1>
         <SigLine className="pj-line" />
-        <p className="pj-lede">The things I love when the lab lights are off.</p>
-        <span className="pj-hint">Scroll</span>
+        <p className="pj-lede">One Sunday, spent on everything I love. Dawn to midnight.</p>
+        <span className="pj-hint">Scroll to start the day</span>
       </header>
 
-      {/* Cricket: RCB, Kohli, 18 */}
-      <section className="lv-people lv-cricket" data-acc="rcb">
-        <div className="lv-copy">
-          <span className="lv-tag">Cricket</span>
-          <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
-          <p className="lv-text">
-            I am from Bengaluru, so Royal Challengers Bengaluru was never really a choice.
-            And above every other player there is one: Virat Kohli, number 18.
-          </p>
-          <div className="lv-quotes">
-            <blockquote className="lv-q lv-q1">
-              <p>“He reminds me of myself.”</p>
-              <cite>Sir Viv Richards</cite>
-            </blockquote>
-            <blockquote className="lv-q lv-q2">
-              <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
-              <cite>Nasser Hussain</cite>
-            </blockquote>
+      {/* Bengaluru and the world: home, and the flights out of it */}
+      <section className="lv-ch lv-globe" data-time="07:30" data-acc="bengaluru" data-scene="globe">
+        <div className="lv-sticky">
+          <div className="lv-scene lv-stage">
+            <LoveScene
+              ref={globeRef}
+              kind="globe"
+              colors={GLOBE}
+              className="lv-fill"
+              label="A globe: flights from Bengaluru to Dubai and across Europe"
+              onMarkers={placeGlobe}
+            />
+            <div className="lv-marks" ref={glMarks} aria-hidden="true">
+              <span className="lv-mark lv-pin gl-home is-past"><em>{HOME.name}</em></span>
+              {PLACES.map((pl) => (
+                <span className="lv-mark lv-pin gl-place" key={pl.name}><em>{pl.name}</em></span>
+              ))}
+            </div>
+          </div>
+          <div className="lv-copy">
+            <span className="lv-tag"><time>07:30</time>Morning, Bengaluru</span>
+            <h2 className="lv-title">Home, and <em>everywhere after</em></h2>
+            <p className="lv-text">
+              Bengaluru is home, the city I always come back to. From there I love going
+              out and seeing the world, and the map keeps filling in:
+            </p>
+            <ul className="gl-list">
+              {PLACES.map((pl) => <li key={pl.name}>{pl.name}</li>)}
+            </ul>
+          </div>
+          <div className="lv-board gl-board" aria-hidden="true">
+            <span className="lv-label">From Bengaluru</span>
+            <span className="gl-count">0 / {PLACES.length}</span>
+            <span className="lv-label">To</span><span className="gl-to">Bengaluru</span>
+            <span className="lv-label">As the crow flies</span><span className="gl-km">0 km</span>
           </div>
         </div>
       </section>
 
-      {/* Volleyball: the sport I play — one rally */}
-      <section className="lv-ch lv-volley" data-acc="court" data-scene="volley">
+      {/* 16:00 Volleyball: the sport I play — one rally */}
+      <section className="lv-ch lv-volley" data-time="16:00" data-acc="court" data-scene="volley">
         <div className="lv-sticky">
           <div className="lv-scene lv-stage">
             <LoveScene
@@ -219,11 +239,11 @@ export default function Personal({ ready, onHome }) {
             </div>
           </div>
           <div className="lv-copy">
-            <span className="lv-tag">And the one I play</span>
+            <span className="lv-tag"><time>16:00</time>Afternoon, on court</span>
             <h2 className="lv-title"><em>Volleyball</em></h2>
             <p className="lv-text">
-              Cricket I watch. Volleyball I play. Through school and college that court was
-              mine, and on it I felt a little like a celebrity.
+              The sports I watch come later in the day. Volleyball is the one I play. Through
+              school and college that court was mine, and on it I felt a little like a celebrity.
             </p>
           </div>
           <div className="lv-board vb-board" aria-hidden="true">
@@ -234,7 +254,7 @@ export default function Personal({ ready, onHome }) {
       </section>
 
       {/* Formula 1: Ferrari at Monza, 44 and 16 */}
-      <section className="lv-ch lv-f1" data-acc="ferrari" data-scene="f1" data-lead="44">
+      <section className="lv-ch lv-f1" data-time="17:30" data-acc="ferrari" data-scene="f1" data-lead="44">
         <div className="lv-sticky">
           <div className="lv-scene lv-stage">
             <LoveScene
@@ -257,7 +277,7 @@ export default function Personal({ ready, onHome }) {
             </div>
           </div>
           <div className="lv-copy">
-            <span className="lv-tag">Formula 1</span>
+            <span className="lv-tag"><time>17:30</time>Lights out, Formula 1</span>
             <h2 className="lv-title">Seeing red on <em>Sundays</em></h2>
             <p className="lv-text">
               Formula 1 came later, and it came in red. Ferrari, with two drivers I would watch anywhere:
@@ -285,49 +305,32 @@ export default function Personal({ ready, onHome }) {
         </div>
       </section>
 
-      {/* Bengaluru and the world: home, and the flights out of it */}
-      <section className="lv-ch lv-globe" data-acc="bengaluru" data-scene="globe">
-        <div className="lv-sticky">
-          <div className="lv-scene lv-stage">
-            <LoveScene
-              ref={globeRef}
-              kind="globe"
-              colors={GLOBE}
-              className="lv-fill"
-              label="A globe: flights from Bengaluru to Dubai and across Europe"
-              onMarkers={placeGlobe}
-            />
-            <div className="lv-marks" ref={glMarks} aria-hidden="true">
-              <span className="lv-mark lv-pin gl-home is-past"><em>{HOME.name}</em></span>
-              {PLACES.map((pl) => (
-                <span className="lv-mark lv-pin gl-place" key={pl.name}><em>{pl.name}</em></span>
-              ))}
-            </div>
-          </div>
-          <div className="lv-copy">
-            <span className="lv-tag">Bengaluru &amp; the world</span>
-            <h2 className="lv-title">Home, and <em>everywhere after</em></h2>
-            <p className="lv-text">
-              Bengaluru is home, the city I always come back to. From there I love going
-              out and seeing the world, and the map keeps filling in:
-            </p>
-            <ul className="gl-list">
-              {PLACES.map((pl) => <li key={pl.name}>{pl.name}</li>)}
-            </ul>
-          </div>
-          <div className="lv-board gl-board" aria-hidden="true">
-            <span className="lv-label">From Bengaluru</span>
-            <span className="gl-count">0 / {PLACES.length}</span>
-            <span className="lv-label">To</span><span className="gl-to">Bengaluru</span>
-            <span className="lv-label">As the crow flies</span><span className="gl-km">0 km</span>
+      {/* Cricket: RCB, Kohli, 18 */}
+      <section className="lv-people lv-cricket" data-time="19:30" data-acc="rcb">
+        <div className="lv-copy">
+          <span className="lv-tag"><time>19:30</time>Evening, the IPL</span>
+          <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
+          <p className="lv-text">
+            I am from Bengaluru, so Royal Challengers Bengaluru was never really a choice.
+            And above every other player there is one: Virat Kohli, number 18.
+          </p>
+          <div className="lv-quotes">
+            <blockquote className="lv-q lv-q1">
+              <p>“He reminds me of myself.”</p>
+              <cite>Sir Viv Richards</cite>
+            </blockquote>
+            <blockquote className="lv-q lv-q2">
+              <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
+              <cite>Nasser Hussain</cite>
+            </blockquote>
           </div>
         </div>
       </section>
 
       {/* Biryani: comfort food */}
-      <section className="lv-people lv-biryani" data-acc="saffron">
+      <section className="lv-people lv-biryani" data-time="21:30" data-acc="saffron">
         <div className="lv-copy">
-          <span className="lv-tag">Food</span>
+          <span className="lv-tag"><time>21:30</time>Dinner</span>
           <h2 className="lv-title">Comfort, in <em>layers</em></h2>
           <p className="lv-text">
             I love Indian food, and nothing comes close to biryani. It is my all-time
@@ -337,9 +340,9 @@ export default function Personal({ ready, onHome }) {
       </section>
 
       {/* People: family and friends */}
-      <section className="lv-people" data-acc="home">
+      <section className="lv-people" data-acc="home" data-time="23:00">
         <div className="lv-copy">
-          <span className="lv-tag">People</span>
+          <span className="lv-tag"><time>23:00</time>Late, with my people</span>
           <h2 className="lv-title">Five who became <em>family</em></h2>
           <p className="lv-text">
             Above everything, my family and my friends. I had many friends then and I still
@@ -349,7 +352,7 @@ export default function Personal({ ready, onHome }) {
         </div>
       </section>
 
-      <footer className="pj-end" data-acc="home">
+      <footer className="pj-end" data-acc="home" data-time="23:59">
         <a className="hero-cta pj-back" href="/" onClick={home}>
           <span className="hero-cta-arrow" aria-hidden="true">←</span>
           <span>Back to the work</span>

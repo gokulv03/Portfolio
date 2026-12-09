@@ -1643,6 +1643,72 @@ html.is-personal body { background: #050505; }
     radial-gradient(40% 40% at 8% 100%, color-mix(in srgb, var(--sig) 6%, transparent), transparent 70%);
 }
 
+/* the day: a sky behind the page that follows the clock */
+.day-sky {
+  position: fixed !important;
+  inset: 0;
+  z-index: 0 !important;
+  pointer-events: none;
+  --sky: 64, 34, 86;
+  background:
+    radial-gradient(120% 60% at 50% 108%, rgba(var(--sky), 0.55), transparent 62%),
+    linear-gradient(to top, rgba(var(--sky), 0.16), transparent 55%);
+  transition: background 0.2s linear;
+}
+.day-stars { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.day-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.day-arc path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  vector-effect: non-scaling-stroke;
+}
+.day-sun, .day-moon {
+  position: absolute;
+  left: 0; top: 0;
+  width: 14px; height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+.day-sun {
+  width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  background: radial-gradient(circle, rgba(255, 246, 230, 0.75) 0 38%, rgba(255, 214, 160, 0.25) 52%, transparent 70%);
+  box-shadow: 0 0 120px 50px rgba(255, 180, 110, 0.08);
+}
+.day-moon {
+  width: 12px; height: 12px; margin: -6px 0 0 -6px;
+  background: #e9ecff;
+  box-shadow: inset -4px -2px 0 0 rgba(10, 12, 30, 0.85), 0 0 22px 6px rgba(190, 200, 255, 0.18);
+  opacity: 0;
+}
+.day-clock {
+  position: fixed !important;
+  top: 1.6rem;
+  right: var(--pad);
+  z-index: 1001 !important;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--mono);
+  pointer-events: none;
+}
+.day-day { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t3); }
+.day-time { font-size: 0.95rem; letter-spacing: 0.06em; color: var(--sig-br); font-variant-numeric: tabular-nums; }
+/* chapter tags carry their time of day */
+.lv-tag time {
+  margin-right: 0.8rem;
+  padding-right: 0.8rem;
+  border-right: 1px solid color-mix(in srgb, var(--sig) 40%, transparent);
+  color: var(--t1);
+}
+@media (max-width: 880px) {
+  .day-clock { top: 1.25rem; }
+  /* the copy runs full width on phones: keep the sky, drop the sun's path */
+  .day-sun, .day-moon, .day-arc { display: none; }
+}
+
 /* opening */
 .lv-open {
   min-height: 100vh;
