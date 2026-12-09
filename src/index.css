@@ -353,7 +353,7 @@ html.is-personal .backdrop { display: none; }
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: calc(72px + 1rem) clamp(1.25rem, 5vw, 3rem) clamp(4.6rem, 11vh, 7rem);
+  padding: calc(72px + 1rem) clamp(1.25rem, 5vw, 3rem) clamp(6.5rem, 21vh, 13rem);
   overflow-x: clip;
 }
 .hero-content {
@@ -440,15 +440,16 @@ html.is-personal .backdrop { display: none; }
   -webkit-text-fill-color: transparent;
   color: transparent;
 }
-.hero-lede {
-  font-size: clamp(0.92rem, 1.15vw, 1rem);
-  color: var(--t2);
-  max-width: 66ch;
-  line-height: 1.7;
-  text-wrap: balance;
-  margin-top: clamp(0.4rem, 1.4vh, 0.9rem);
+/* the actions sit in the lower left corner of the frame */
+.hero-actions {
+  position: absolute;
+  z-index: 2;
+  left: clamp(1.25rem, 4vw, 3rem);
+  bottom: clamp(1.4rem, 4vh, 2.4rem);
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
 }
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.8rem; margin-top: 0.3rem; }
 /* the second action is a quiet text link, not a second button */
 .hero-link {
   position: relative;
@@ -575,8 +576,16 @@ html.is-personal .backdrop { display: none; }
 .hero-corner-role { color: var(--sig); }
 .hero-corner-tr { top: clamp(1.1rem, 3vw, 1.7rem); right: clamp(1.25rem, 4vw, 2.6rem); flex-direction: column; align-items: flex-end; gap: 0.35rem; }
 .hero-corner-br { bottom: clamp(1.4rem, 4vh, 2.4rem); right: clamp(1.25rem, 4vw, 2.6rem); }
-.hero-corner-bl { bottom: clamp(1.4rem, 4vh, 2.4rem); left: clamp(1.25rem, 4vw, 3rem); transition: color 0.3s; }
-.hero-corner-bl:hover { color: var(--t1); }
+/* the scroll cue, centred under the name */
+.hero-corner-bc {
+  bottom: clamp(1.1rem, 3vh, 1.8rem);
+  left: 50%;
+  translate: -50% 0;
+  flex-direction: column;
+  gap: 0.6rem;
+  transition: color 0.3s;
+}
+.hero-corner-bc:hover { color: var(--t1); }
 /* a live status light */
 .status-dot {
   width: 6px; height: 6px;
@@ -613,7 +622,9 @@ html.is-personal .backdrop { display: none; }
   100% { transform: translateY(58px); opacity: 0; }
 }
 @media (max-width: 720px) {
-  .hero-corner-tr, .hero-corner-bl { display: none; }
+  .hero-corner-tr, .hero-corner-bc { display: none; }
+  /* above the phone's nav dock */
+  .hero-actions { left: 1.25rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); gap: 1.4rem; }
   .hero-corner-br { bottom: auto; top: clamp(1.1rem, 3vw, 1.7rem); right: 1.25rem; font-size: 0.54rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1593,7 +1604,7 @@ html.is-personal body { background: #000; }
   .about-mini { width: min(320px, 100%); margin: 0 auto; }
 }
 @media (max-width: 720px) {
-  .hero { padding-bottom: 7rem; }
+  .hero { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
   .hero-title { font-size: clamp(3.4rem, 19.5vw, 6.4rem); }
   .contact { padding-bottom: 8rem; }
 }

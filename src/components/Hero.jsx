@@ -245,20 +245,6 @@ export default function Hero({ ready }) {
           ])}
         </h1>
 
-        <motion.p className="hero-lede" {...fade(0.6)}>
-          Master&rsquo;s student working on buck converter layout and EMI,
-          with a background in STM32 firmware, PLC control logic and signal
-          processing.
-        </motion.p>
-
-        <motion.div className="hero-actions" {...fade(0.75)}>
-          <a className="btn-solid" href="#contact" onClick={scrollTo('#contact')}>
-            Get in touch
-          </a>
-          <a className="hero-link" href="#projects" onClick={scrollTo('#projects')}>
-            View work <span aria-hidden="true">↓</span>
-          </a>
-        </motion.div>
       </div>
 
       {/* framing details, as on an instrument face or an editorial page */}
@@ -271,9 +257,17 @@ export default function Hero({ ready }) {
           <i className="status-dot" aria-hidden="true" />
           <span>Open to working student roles</span>
         </motion.div>
-        <motion.a className="hero-corner hero-corner-bl" href="#about" onClick={scrollTo('#about')} {...fade(1.2)}>
-          <span className="scroll-cue" aria-hidden="true"><i /></span>
+        <motion.div className="hero-actions" {...fade(0.75)}>
+          <a className="btn-solid" href="#contact" onClick={scrollTo('#contact')}>
+            Get in touch
+          </a>
+          <a className="hero-link" href="#projects" onClick={scrollTo('#projects')}>
+            View work <span aria-hidden="true">↓</span>
+          </a>
+        </motion.div>
+        <motion.a className="hero-corner hero-corner-bc" href="#about" onClick={scrollTo('#about')} {...fade(1.2)}>
           <span>Scroll</span>
+          <span className="scroll-cue" aria-hidden="true"><i /></span>
         </motion.a>
       </div>
     </section>
