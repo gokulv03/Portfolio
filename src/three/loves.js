@@ -1,7 +1,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, BoxGeometry, CylinderGeometry,
   SphereGeometry, TorusGeometry, Vector2, Vector3, Color, WebGLRenderTarget, HalfFloatType,
-  CatmullRomCurve3,
+  CatmullRomCurve3, BufferGeometry, BufferAttribute, ShaderMaterial, Points, AdditiveBlending,
 } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
@@ -258,6 +258,213 @@ function buildGlobe(k, C) {
   }
 }
 
+/* ── Biryani, cooked dum: a line-drawn handi. Scroll layers it (rice,
+      fried onions and mint, rice, saffron), the lid comes down and is
+      sealed with dough, embers breathe under the pot while wisps escape
+      the seal, then the lid lifts and the steam rises. Grains, embers and
+      steam are soft glowing points. ── */
+export const DUM = { layer: [0, 0.4], seal: [0.4, 0.52], dum: [0.52, 0.76], open: [0.78, 0.9] }
+
+function glowPoints(n) {
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n)
+  const geo = new BufferGeometry()
+  geo.setAttribute('position', new BufferAttribute(pos, 3))
+  geo.setAttribute('color', new BufferAttribute(col, 3))
+  geo.setAttribute('size', new BufferAttribute(size, 1))
+  const mat = new ShaderMaterial({
+    uniforms: { uScale: { value: 7 * Math.min(window.devicePixelRatio || 1, 2) } },
+    vertexShader: `
+      attribute vec3 color;
+      attribute float size;
+      varying vec3 vC;
+      uniform float uScale;
+      void main() {
+        vC = color;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = size * uScale / -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vC;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float a = smoothstep(0.5, 0.0, d);
+        gl_FragColor = vec4(vC * a, a);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  })
+  const obj = new Points(geo, mat)
+  obj.frustumCulled = false
+  return {
+    obj, pos, col, size,
+    flush() { for (const k of ['position', 'color', 'size']) geo.attributes[k].needsUpdate = true },
+    dispose() { geo.dispose(); mat.dispose() },
+  }
+}
+
+function buildBiryani(k, C) {
+  const g = new Group()
+  const rnd = (() => { let a = 11; return () => ((a = (a * 16807) % 2147483647) / 2147483647) })()
+
+  // the handi's profile: radius at height y, from the base to the lip
+  const PROFILE = [[0.5, -0.78], [0.78, -0.62], [0.98, -0.3], [1.02, 0.02], [0.94, 0.36], [0.76, 0.62], [0.7, 0.76], [0.8, 0.86]]
+  const radiusAt = (y) => {
+    for (let i = 0; i < PROFILE.length - 1; i++) {
+      const [r0, y0] = PROFILE[i], [r1, y1] = PROFILE[i + 1]
+      if (y >= y0 && y <= y1) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0)
+    }
+    return 0.5
+  }
+  // drawn as rings and meridians, an x-ray of the pot so its layers show
+  const segs = []
+  const ring = (r, y, n = 72) => {
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2
+      segs.push(Math.cos(a0) * r, y, Math.sin(a0) * r, Math.cos(a1) * r, y, Math.sin(a1) * r)
+    }
+  }
+  PROFILE.forEach(([r, y]) => ring(r, y))
+  ring(0.83, 0.86)
+  for (let m = 0; m < 16; m++) {
+    const a = (m / 16) * Math.PI * 2
+    for (let i = 0; i < PROFILE.length - 1; i++) {
+      const [r0, y0] = PROFILE[i], [r1, y1] = PROFILE[i + 1]
+      segs.push(Math.cos(a) * r0, y0, Math.sin(a) * r0, Math.cos(a) * r1, y1, Math.sin(a) * r1)
+    }
+  }
+  g.add(k.lines(segs, k.line(C.pot, 0.42)))
+
+  // the lid: a shallow dome with a knob, and the dough seal
+  const lid = place(g, new Group())
+  const lidSegs = []
+  for (const [r, y] of [[0.86, 0], [0.7, 0.07], [0.46, 0.12], [0.12, 0.15]]) {
+    for (let i = 0; i < 64; i++) {
+      const a0 = (i / 64) * Math.PI * 2, a1 = ((i + 1) / 64) * Math.PI * 2
+      lidSegs.push(Math.cos(a0) * r, y, Math.sin(a0) * r, Math.cos(a1) * r, y, Math.sin(a1) * r)
+    }
+  }
+  for (let m = 0; m < 12; m++) {
+    const a = (m / 12) * Math.PI * 2
+    lidSegs.push(Math.cos(a) * 0.86, 0, Math.sin(a) * 0.86, Math.cos(a) * 0.12, 0.15, Math.sin(a) * 0.12)
+  }
+  lid.add(k.lines(lidSegs, k.line(C.pot, 0.7)))
+  place(lid, k.mesh(new SphereGeometry(0.06, 12, 8), k.solid(C.pot, 0.8)), 0, 0.2, 0)
+  const seal = place(g, k.mesh(new TorusGeometry(0.84, 0.022, 6, 72), k.solid(C.dough, 0.25)), 0, 0.87, 0)
+  seal.rotation.x = Math.PI / 2
+
+  // the layers, bottom up; each grain drops in during its layer's window
+  const LAYERS = [
+    { y: [-0.7, -0.2], n: 900, at: [0.02, 0.13], mix: [[0xfff4e2, 1]] },
+    { y: [-0.2, 0.02], n: 420, at: [0.13, 0.22], mix: [[0xd9822b, 0.6], [0x6fdc8c, 0.4]] },
+    { y: [0.02, 0.4], n: 800, at: [0.22, 0.32], mix: [[0xfff4e2, 1]] },
+    { y: [0.4, 0.5], n: 420, at: [0.32, 0.4], mix: [[0xffffff, 0.45], [0xff8a1a, 0.55]] },
+  ]
+  const GN = LAYERS.reduce((a, l) => a + l.n, 0)
+  const grains = glowPoints(GN)
+  g.add(grains.obj)
+  const gT = new Float32Array(GN * 3), gC = new Float32Array(GN * 3), gAt = new Float32Array(GN), gS = new Float32Array(GN)
+  let gi = 0
+  for (const L of LAYERS) {
+    for (let j = 0; j < L.n; j++, gi++) {
+      const y = L.y[0] + rnd() * (L.y[1] - L.y[0])
+      const r = Math.sqrt(rnd()) * radiusAt(y) * 0.86, a = rnd() * Math.PI * 2
+      gT.set([Math.cos(a) * r, y, Math.sin(a) * r], gi * 3)
+      let pick = rnd(), c = L.mix[0][0]
+      for (const [cc, w] of L.mix) { if (pick < w) { c = cc; break } pick -= w }
+      const col = new Color(c)
+      gC.set([col.r, col.g, col.b], gi * 3)
+      gAt[gi] = L.at[0] + rnd() * (L.at[1] - L.at[0] - 0.03)
+      gS[gi] = 2.4 + rnd() * 1.6
+    }
+  }
+
+  // embers under the pot
+  const EN = 260
+  const embers = glowPoints(EN)
+  g.add(embers.obj)
+  const eP = new Float32Array(EN)
+  for (let i = 0; i < EN; i++) {
+    const r = Math.sqrt(rnd()) * 0.95, a = rnd() * Math.PI * 2
+    embers.pos.set([Math.cos(a) * r, -0.92 - rnd() * 0.08, Math.sin(a) * r], i * 3)
+    eP[i] = rnd() * 6.28
+  }
+  const ember = new Color(C.ember), saff = new Color(C.saffron)
+
+  // steam: particles on a loop, born at the mouth (or the seal), rising
+  const SN = 520
+  const steam = glowPoints(SN)
+  g.add(steam.obj)
+  const sSeed = new Float32Array(SN), sA = new Float32Array(SN), sR = new Float32Array(SN)
+  for (let i = 0; i < SN; i++) { sSeed[i] = rnd(); sA[i] = rnd() * Math.PI * 2; sR[i] = Math.sqrt(rnd()) }
+  const steamC = new Color(0xfff3e6)
+
+  return {
+    group: g,
+    view: { yaw: 0, pitch: 0, dist: 7.4, target: [0, 0.25, 0], h: 0.42, z: 0.92 },
+    bloom: 0.38,
+    update(t, p) {
+      // grains fall in, with a little swirl, and settle
+      for (let i = 0; i < GN; i++) {
+        const u = clamp01((p - gAt[i]) / 0.035)
+        const fall = 1 - u * u
+        const sw = fall * 0.25
+        grains.pos[i * 3] = gT[i * 3] + Math.sin(i * 1.7) * sw
+        grains.pos[i * 3 + 1] = gT[i * 3 + 1] + fall * 2.2
+        grains.pos[i * 3 + 2] = gT[i * 3 + 2] + Math.cos(i * 1.3) * sw
+        const on = u > 0 ? 0.55 + 0.45 * u : 0
+        // they glow warmer while the dum is on
+        const warm = smooth(DUM.dum[0], DUM.dum[1], p) * (1 - smooth(DUM.open[0], DUM.open[1], p) * 0.5)
+        grains.col[i * 3] = gC[i * 3] * on * (1 + warm * 0.15)
+        grains.col[i * 3 + 1] = gC[i * 3 + 1] * on * (1 - warm * 0.05)
+        grains.col[i * 3 + 2] = gC[i * 3 + 2] * on * (1 - warm * 0.2)
+        grains.size[i] = u > 0 ? gS[i] : 0
+      }
+      grains.flush()
+
+      // lid down, sealed, then lifted off
+      const down = smooth(DUM.seal[0], DUM.seal[0] + 0.07, p), lift = smooth(DUM.open[0], DUM.open[1], p)
+      lid.visible = down > 0
+      lid.position.set(-lift * 1.25, 0.88 + (1 - down) * 2.2 + lift * 0.55, -lift * 0.2)
+      lid.rotation.set(lift * 0.25, 0, lift * 0.6)
+      const sealed = smooth(DUM.seal[0] + 0.07, DUM.seal[1], p) * (1 - lift)
+      seal.visible = sealed > 0.01
+      seal.scale.setScalar(0.6 + 0.4 * sealed)
+      seal.material.opacity = 0.22 * sealed
+
+      // embers breathe from the seal onwards
+      const heat = smooth(DUM.seal[1] - 0.04, DUM.dum[0] + 0.05, p) * (1 - lift * 0.6)
+      for (let i = 0; i < EN; i++) {
+        const b = heat * (0.45 + 0.55 * Math.sin(t * 2.2 + eP[i]) ** 2)
+        const c = i % 5 ? ember : saff
+        embers.col[i * 3] = c.r * b; embers.col[i * 3 + 1] = c.g * b; embers.col[i * 3 + 2] = c.b * b
+        embers.size[i] = 3 + (i % 3) * 1.2
+      }
+      embers.flush()
+
+      // steam: wisps from the seal during dum, a full plume once open
+      const wisp = smooth(DUM.dum[0], DUM.dum[0] + 0.08, p) * (1 - lift)
+      for (let i = 0; i < SN; i++) {
+        const age = (t * (0.16 + sSeed[i] * 0.08) + sSeed[i]) % 1
+        const plume = i < SN * 0.25 ? Math.max(wisp, lift) : lift
+        const fromSeal = lift < 0.5
+        const r0 = fromSeal ? 0.84 : sR[i] * 0.62
+        const rise = age * (fromSeal ? 1.1 : 2.6)
+        const drift = Math.sin(age * 4 + sSeed[i] * 9) * 0.22 * age
+        steam.pos[i * 3] = Math.cos(sA[i]) * r0 * (1 + age * 0.3) + drift
+        steam.pos[i * 3 + 1] = 0.9 + rise
+        steam.pos[i * 3 + 2] = Math.sin(sA[i]) * r0 * (1 + age * 0.3) + drift * 0.5
+        const b = plume * age * (1 - age) * 4 * (fromSeal ? 0.3 : 0.32)
+        steam.col[i * 3] = steamC.r * b; steam.col[i * 3 + 1] = steamC.g * b; steam.col[i * 3 + 2] = steamC.b * b
+        steam.size[i] = plume > 0 ? 4 + age * 12 : 0
+      }
+      steam.flush()
+    },
+    dispose() { grains.dispose(); embers.dispose(); steam.dispose() },
+  }
+}
+
 /* ── Formula 1: Monza, Ferrari's home, drawn as its two edges, with 44 (red)
       and 16 (yellow) racing one lap over scroll and trading the lead. ── */
 function buildF1(k, C) {
@@ -377,7 +584,7 @@ function buildF1(k, C) {
   }
 }
 
-const BUILDERS = { volley: buildVolley, f1: buildF1, globe: buildGlobe }
+const BUILDERS = { biryani: buildBiryani, volley: buildVolley, f1: buildF1, globe: buildGlobe }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
@@ -399,6 +606,8 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
 
   const kit = makeKit(0x050505)
   const model = BUILDERS[kind](kit, colors)
+  // a scene full of glowing points can ask for a softer bloom
+  if (model.bloom != null) bloom.strength = model.bloom
   pivot.add(model.group)
   const view = model.view
   const target = new Vector3(...view.target)
