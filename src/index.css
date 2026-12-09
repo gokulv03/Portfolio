@@ -562,30 +562,6 @@ html.is-personal .backdrop { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .hero-cta:hover .hero-cta-line::after { animation: none; opacity: 1; left: calc(100% - 7px); }
 }
-/* the second action is a quiet text link, not a second button */
-.hero-link {
-  position: relative;
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--t2);
-  padding: 0.5rem 0;
-  transition: color 0.3s;
-}
-.hero-link::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0.25rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.35;
-  transform-origin: right;
-  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s;
-}
-.hero-link:hover { color: var(--t1); }
-.hero-link:hover::after { opacity: 0.8; animation: link-redraw 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes link-redraw { 0% { transform: scaleX(1); transform-origin: right; } 45% { transform: scaleX(0); transform-origin: right; } 55% { transform: scaleX(0); transform-origin: left; } 100% { transform: scaleX(1); transform-origin: left; } }
 
 /* a pool of true black around the orb and the name: the backdrop's smoke
    stays at the edges and never greys the centre */

@@ -272,9 +272,6 @@ export default function Hero({ ready }) {
             <span className="hero-cta-arrow" aria-hidden="true">→</span>
             <i className="hero-cta-line" aria-hidden="true" />
           </a>
-          <a className="hero-link" href="#projects" onClick={scrollTo('#projects')}>
-            View work <span aria-hidden="true">↓</span>
-          </a>
         </motion.div>
         <motion.a className="hero-corner hero-corner-bc" href="#about" onClick={scrollTo('#about')} {...fade(1.2)}>
           <span>Scroll</span>
