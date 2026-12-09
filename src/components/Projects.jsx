@@ -209,7 +209,7 @@ export default function Projects() {
             </div>
             <div className="more-side">
               {p.repo
-                ? <a className="project-btn" href={p.repo} target="_blank" rel="noreferrer">GitHub ↗</a>
+                ? <a className="project-btn" href={p.repo} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
                 : <span className="more-norepo">Academic</span>}
             </div>
           </article>

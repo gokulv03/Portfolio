@@ -4,8 +4,9 @@ import Miniature from './Miniature.jsx'
 import SigLine from './SigLine.jsx'
 
 /**
- * ProjectModal — detail view that opens on click: a draggable 3D miniature
- * of the project beside its overview, highlights, role, metric and stack.
+ * ProjectModal — a project's case study: the title and its headline figure
+ * beside a large, draggable 3D model, then the facts as a spec sheet, the
+ * overview, and the highlights as numbered steps.
  *
  * It switches on like a screen (a line that opens into the panel), then the
  * content settles in. Focus moves into the dialog, Tab stays inside it, and
@@ -53,6 +54,10 @@ export default function ProjectModal({ project, onClose }) {
   }, [])
 
   const p = project
+  // the headline figure, set large: the leading number of the outcome,
+  // with the rest of the line (e.g. 'noise, simulated') as its caption
+  const m = String(p.metric || '').match(/^([−\-<>~]?[\d.,]+\+?\s?(?:%|dB|ms|kHz|MHz|V|A)?)\s*(.*)$/)
+  const figure = m ? { num: m[1].trim(), cap: m[2] } : p.metric ? { num: p.metric, cap: '' } : null
 
   return (
     <motion.div
@@ -78,54 +83,76 @@ export default function ProjectModal({ project, onClose }) {
         <button className="pm-close" onClick={onClose} aria-label="Close">✕</button>
 
         <div className="pm-scroll" data-lenis-prevent>
-          <header className="pm-head">
-            <motion.div className="pm-head-text" {...settle(0.28)}>
+          {/* the opening: who, what, and the one number that matters */}
+          <header className="pm-hero">
+            <motion.div className="pm-hero-text" {...settle(0.26)}>
               <div className="pm-eyebrow">
                 <span className="pm-num">{p.id}</span>
                 <span>{p.type}</span>
               </div>
               <h2 className="pm-title">{p.title}</h2>
               <p className="pm-lede">{p.desc}</p>
+              {figure && (
+                <div className="pm-figure">
+                  <span className="pm-figure-num">{figure.num}</span>
+                  <span className="pm-figure-cap">
+                    <span className="pm-figure-label">{p.metricLabel || 'Outcome'}</span>
+                    {figure.cap}
+                  </span>
+                </div>
+              )}
             </motion.div>
             {p.mini && (
-              <div className="pm-mini">
+              <div className="pm-model">
                 <Miniature kind={p.mini} fill={0x0b0b0c} label={`3D model: ${p.title}`} />
+                <span className="pm-model-hint">Drag to rotate</span>
               </div>
             )}
           </header>
 
           <SigLine className="pm-line" />
-          <div className="pm-body">
-            <motion.div className="pm-col-main" {...settle(0.38)}>
-              <span className="pm-label">Overview</span>
+
+          {/* the facts, set out like a spec sheet */}
+          <motion.dl className="pm-facts" {...settle(0.36)}>
+            <div className="pm-fact">
+              <dt>Role</dt>
+              <dd>{p.role}</dd>
+            </div>
+            <div className="pm-fact">
+              <dt>Context</dt>
+              <dd>{p.type}</dd>
+            </div>
+            <div className="pm-fact pm-fact-wide">
+              <dt>Stack</dt>
+              <dd className="project-tags">
+                {p.tags.map((t) => <span className="project-tag" key={t}>{t}</span>)}
+              </dd>
+            </div>
+          </motion.dl>
+
+          {/* the story, then what was done, numbered */}
+          <motion.div className="pm-story" {...settle(0.44)}>
+            <section className="pm-section">
+              <h3 className="pm-label">Overview</h3>
               <p className="pm-text">{p.overview}</p>
-
-              <span className="pm-label">Highlights</span>
-              <ul className="pm-list">
-                {p.highlights.map((h, i) => <li key={i}>{h}</li>)}
-              </ul>
-            </motion.div>
-
-            <motion.aside className="pm-col-side" {...settle(0.46)}>
-              <div className="pm-meta">
-                <span className="pm-label">{p.metricLabel || 'Outcome'}</span>
-                <span className="pm-metric">{p.metric}</span>
-              </div>
-              <div className="pm-meta">
-                <span className="pm-label">Role</span>
-                <span className="pm-side-val">{p.role}</span>
-              </div>
-              <div className="pm-meta">
-                <span className="pm-label">Stack</span>
-                <div className="project-tags">
-                  {p.tags.map((t) => <span className="project-tag" key={t}>{t}</span>)}
-                </div>
-              </div>
-              {p.repo && (
-                <a className="project-btn" href={p.repo} target="_blank" rel="noreferrer">View on GitHub ↗</a>
-              )}
-            </motion.aside>
-          </div>
+            </section>
+            <section className="pm-section">
+              <h3 className="pm-label">Highlights</h3>
+              <ol className="pm-steps">
+                {p.highlights.map((h, i) => (
+                  <li key={i}>
+                    <span className="pm-step-num">{String(i + 1).padStart(2, '0')}</span>
+                    <span>{h}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            {p.repo && (
+              <a className="project-btn pm-repo" href={p.repo} target="_blank" rel="noreferrer">
+                View on GitHub <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </motion.div>
         </div>
       </motion.article>
     </motion.div>
