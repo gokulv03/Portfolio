@@ -78,13 +78,16 @@ vec3 iris(float t) {
 
 void main() {
   float mask = texture(uMask, vUv).a;
+  if (mask < 0.003) { outColor = vec4(0.0); return; }
   vec2 px = vUv * uRes;
   vec2 p = px / uScale;
   float h = field(p, uTime);
-  // surface normal from the screen-space slope of the field
-  vec2 grad = vec2(dFdx(h), dFdy(h)) * uScale;
+  // surface normal from the field's slope, measured at every pixel. (The
+  // screen-space shortcut, dFdx/dFdy, measures once per 2x2 block of pixels,
+  // which made the shading come out in little squares.)
+  float e = 1.5 / uScale;
+  vec2 grad = vec2(field(p + vec2(e, 0.0), uTime) - h, field(p + vec2(0.0, e), uTime) - h) / e;
   vec3 n = normalize(vec3(-grad * 0.32, 1.0));
-  if (mask < 0.003) { outColor = vec4(0.0); return; }
 
   vec3 L = normalize(vec3(-0.45 + 0.25 * sin(uTime * 0.21), 0.62, 0.68));
   vec3 V = vec3(0.0, 0.0, 1.0);
@@ -113,7 +116,10 @@ void main() {
 
   // a polished edge on every letter: the slope of the text mask, lit from the
   // upper left, so outlines catch a thin bright chamfer and a soft shade below
-  vec2 eg = vec2(dFdx(mask), -dFdy(mask));
+  vec2 tx = 1.0 / uRes;
+  vec2 eg = 0.5 * vec2(
+    texture(uMask, vUv + vec2(tx.x, 0.0)).a - texture(uMask, vUv - vec2(tx.x, 0.0)).a,
+    texture(uMask, vUv - vec2(0.0, tx.y)).a - texture(uMask, vUv + vec2(0.0, tx.y)).a);
   float edge = dot(eg, normalize(vec2(-0.6, 0.8)));
   col += vec3(1.0) * clamp(edge, 0.0, 1.0) * 0.55;
   col *= 1.0 - clamp(-edge, 0.0, 1.0) * 0.35;
@@ -273,6 +279,9 @@ export function createSilkName(title) {
   io.observe(title)
   const ro = new ResizeObserver(() => layout())
   ro.observe(title)
+  // browser zoom changes the pixel density without always resizing the title
+  const onResize = () => layout()
+  window.addEventListener('resize', onResize)
 
   let raf = 0, last = performance.now(), time = 0, drawn = false
   const frame = (now) => {
@@ -301,6 +310,7 @@ export function createSilkName(title) {
       cancelAnimationFrame(raf)
       io.disconnect()
       ro.disconnect()
+      window.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onMove)
       document.removeEventListener('pointerleave', onLeave)
       window.removeEventListener('blur', onLeave)
