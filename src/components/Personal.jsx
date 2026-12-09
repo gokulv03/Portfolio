@@ -188,7 +188,7 @@ export default function Personal({ ready, onHome }) {
             kind="f1"
             colors={F1}
             className="lv-scene"
-            label="Two cars, 44 and 16, racing a lap of a circuit"
+            label="Two cars, 44 and 16, racing a lap of Monza"
           />
           <div className="lv-copy">
             <span className="lv-tag">Formula 1</span>
@@ -202,7 +202,7 @@ export default function Personal({ ready, onHome }) {
             </ul>
           </div>
           <div className="f1-board" aria-hidden="true">
-            <span className="f1-label">Lap 1</span>
+            <span className="f1-label">Monza · Lap 1</span>
             <span className="f1-clock">0:00.000</span>
             <span className="f1-label">Leader</span>
             <span className="f1-lead">44</span>

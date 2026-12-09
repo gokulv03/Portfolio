@@ -122,17 +122,24 @@ function buildCricket(k, C) {
   }
 }
 
-/* ── Formula 1: an original circuit, drawn as its two edges, with 44 (red)
+/* ── Formula 1: Monza, Ferrari's home, drawn as its two edges, with 44 (red)
       and 16 (yellow) racing one lap over scroll and trading the lead. ── */
 function buildF1(k, C) {
   const g = new Group()
   const dim = k.line(COOL, 0.3)
   const cool = k.line(COOL, 0.7)
 
+  // Monza, traced from its layout and run the right way round: the main
+  // straight, the first chicane, Curva Grande, Roggia, the two Lesmos, the
+  // Serraglio down to Ascari, and the Parabolica back onto the straight
   const ctrl = [
-    [-1.9, 0.78], [-0.2, 0.82], [1.4, 0.84], [1.95, 0.56], [2.02, 0.05],
-    [1.62, -0.24], [1.02, -0.14], [0.6, -0.44], [0.76, -0.86], [0.3, -1.06],
-    [-0.62, -0.92], [-1.08, -0.46], [-1.5, -0.66], [-2.06, -0.38], [-2.22, 0.3],
+    [1.333, 1.000], [0.333, 1.000], [-0.422, 1.000], [-0.556, 0.944], [-0.667, 1.033],
+    [-0.800, 0.978], [-1.222, 1.022], [-1.500, 0.956], [-1.667, 0.700], [-1.722, 0.367],
+    [-1.711, 0.067], [-1.667, -0.111], [-1.767, -0.222], [-1.800, -0.444], [-1.978, -0.689],
+    [-2.089, -0.844], [-1.933, -1.000], [-1.644, -1.156], [-1.444, -1.133], [-1.278, -1.000],
+    [-0.833, -0.356], [-0.422, 0.244], [-0.278, 0.400], [-0.111, 0.333], [0.056, 0.478],
+    [0.444, 0.500], [1.444, 0.500], [1.800, 0.522], [1.978, 0.644], [1.944, 0.889],
+    [1.722, 1.000],
   ]
   const curve = new CatmullRomCurve3(ctrl.map(([x, z]) => new Vector3(x, 0, z)), true, 'centripetal')
   const N = 420
@@ -189,7 +196,7 @@ function buildF1(k, C) {
   g.scale.setScalar(0.95)
   return {
     group: g,
-    view: { yaw: -0.18, pitch: 0, dist: 7.6, target: [0, 0, -0.1], h: 0.78, z: 0.62 },
+    view: { yaw: 0, pitch: 0, dist: 7.4, target: [-0.45, 0, 0], h: 0.8, z: 0.6 },
     update(t, p) {
       cars.forEach((c, ci) => {
         const u = carAt(p, c.no) + 0.004 * Math.sin(t * 1.5 + ci)
