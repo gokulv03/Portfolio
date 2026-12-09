@@ -78,29 +78,55 @@ export default function Hero({ ready }) {
   }, [])
 
 
-  // The name as liquid satin (src/lib/silkName.js): silver folds at rest,
-  // turning iridescent only where the pointer passes. Starts once the letters
-  // have risen in, so the shader never competes with the intro.
+  // The name: crisp solid lettering (the browser draws it, so it stays sharp
+  // at any zoom), with one thin glint of light that sweeps across it after the
+  // letters rise in, and again on hover. Each letter shows its own slice of
+  // one shared highlight, so the glint travels continuously across the word.
   const titleRef = useRef(null)
   useEffect(() => {
     if (!ready) return
     const title = titleRef.current
     if (!title) return
-    let silk = null, cancelled = false
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let tween = null, sweeping = false
+
+    const measure = () => {
+      const w = title.offsetWidth
+      if (!w) return
+      title.style.setProperty('--ww', `${w}px`)
+      title.querySelectorAll('.ht-char').forEach((ch) => {
+        let x = 0
+        for (let n = ch; n && n !== title; n = n.offsetParent) x += n.offsetLeft
+        ch.style.setProperty('--ox', `${x}px`)
+      })
+    }
+    const sweep = () => {
+      if (sweeping) return
+      sweeping = true
+      measure()
+      const w = title.offsetWidth
+      const state = { x: -1.8 * w }
+      tween = gsap.to(state, {
+        x: -0.2 * w, duration: 1.15, ease: 'power2.inOut',
+        onUpdate: () => title.style.setProperty('--glint', `${state.x.toFixed(1)}px`),
+        onComplete: () => { sweeping = false },
+      })
+    }
+
     const id = setTimeout(() => {
-      Promise.all([import('../lib/silkName.js'), document.fonts.ready])
-        .then(([{ createSilkName }]) => {
-          if (cancelled) return
-          silk = createSilkName(title)
-          if (silk) title.classList.add('has-silk')
-        })
-        .catch(() => {})
-    }, 1600)
+      measure()
+      title.classList.add('has-glint')
+      sweep()
+    }, 1500)
+    const ro = new ResizeObserver(measure)
+    ro.observe(title)
+    title.addEventListener('pointerenter', sweep)
     return () => {
-      cancelled = true
       clearTimeout(id)
-      silk?.dispose()
-      title.classList.remove('has-silk')
+      tween?.kill()
+      ro.disconnect()
+      title.removeEventListener('pointerenter', sweep)
+      title.classList.remove('has-glint')
     }
   }, [ready])
 

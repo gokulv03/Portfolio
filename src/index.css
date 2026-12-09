@@ -388,20 +388,29 @@ html.is-personal .backdrop { display: none; }
 }
 @keyframes ht-rise { to { transform: translateY(0); } }
 
-/* the name as liquid satin (src/lib/silkName.js draws it with a shader in a
-   canvas over the letters). The letters stay for layout, selection and screen
-   readers; they turn transparent while the canvas is up. */
-.hero-title { position: relative; font-weight: 700; }
-.silk-name {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-.silk-name.is-on { opacity: 1; }
-.hero-title.has-silk .ht-char {
-  color: transparent;
+/* the glint across the name (Hero.jsx): each letter keeps its solid colour
+   and shows its own slice of one shared highlight, positioned by --glint */
+.hero-title { position: relative; }
+.hero-title .ht-word { --ink: var(--t1); }
+.hero-title .ht-word:first-child { --ink: var(--sig); }
+.hero-title.has-glint .ht-char {
+  padding: 0.1em 0.06em 0.24em;
+  margin: -0.1em -0.06em -0.24em;
+  /* a reflection, as on polished metal: a bright core with a thin shadow on
+     each side, so it shows on the off-white letters as well as the amber */
+  background-image: linear-gradient(105deg,
+    var(--ink) 0 44.6%,
+    color-mix(in srgb, var(--ink) 52%, #000) 47.6%,
+    #fffaf0 50%,
+    color-mix(in srgb, var(--ink) 52%, #000) 52.4%,
+    var(--ink) 55.4% 100%);
+  background-size: calc(var(--ww, 600px) * 3) 100%;
+  background-repeat: no-repeat;
+  background-position: calc(var(--glint, -2000px) - var(--ox, 0px) + 0.06em) 0;
+  -webkit-background-clip: text;
+          background-clip: text;
   -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 .hero-lede {
   font-size: clamp(1rem, 1.5vw, 1.12rem);
