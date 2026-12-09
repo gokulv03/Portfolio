@@ -4,7 +4,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger'
 import Decode from './Decode.jsx'
 import SigLine from './SigLine.jsx'
 import LoveScene from './LoveScene.jsx'
-import { gap, lapTime, LAP_SECONDS } from '../lib/race.js'
+import { gap, lapTime, leaderAt, LAP_SECONDS, CORNERS, SECTORS } from '../lib/race.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -29,6 +29,7 @@ export default function Personal({ ready, onHome }) {
   const cricketRef = useRef(null)
   const volleyRef = useRef(null)
   const f1Ref = useRef(null)
+  const marksRef = useRef(null)
 
   useEffect(() => {
     const root = rootRef.current
@@ -96,7 +97,8 @@ export default function Personal({ ready, onHome }) {
     }
   }, [])
 
-  // the F1 readout: lap clock, gap, and which number leads
+  // the F1 readout: lap clock, sector splits, leader, gap, and the corner
+  // the leader is taking
   const race = (el, p) => {
     f1Ref.current?.setProgress(p)
     const g = gap(p)
@@ -105,6 +107,32 @@ export default function Personal({ ready, onHome }) {
     el.querySelector('.f1-clock').textContent = lapTime(p)
     el.querySelector('.f1-gap').textContent = `+${(Math.abs(g) * LAP_SECONDS).toFixed(3)}`
     el.querySelector('.f1-lead').textContent = lead
+    const u = leaderAt(p)
+    const bounds = [0, ...SECTORS, 1]
+    el.querySelectorAll('.f1-split').forEach((s, i) => {
+      const done = u >= bounds[i + 1] - 0.0005
+      s.textContent = done ? ((bounds[i + 1] - bounds[i]) * LAP_SECONDS).toFixed(3) : '\u2014'
+      s.classList.toggle('is-done', done)
+    })
+    const marks = marksRef.current?.children
+    if (marks) {
+      // only the corner the leader is in: the nearest one within reach
+      let on = -1, best = 0.035
+      CORNERS.forEach((c, i) => { const d = Math.abs(u - c.u); if (d < best) { best = d; on = i } })
+      CORNERS.forEach((c, i) => marks[i].classList.toggle('is-on', i === on))
+    }
+  }
+  // the labels ride on points the scene projects to the screen each frame
+  const placeMarks = (pts) => {
+    const marks = marksRef.current?.children
+    if (!marks) return
+    const edge = marksRef.current.clientWidth - 190
+    pts.forEach(([x, y], i) => {
+      const m = marks[i]
+      if (!m) return
+      m.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+      m.classList.toggle('is-flip', x > edge)
+    })
   }
 
   const home = (e) => { e.preventDefault(); onHome() }
@@ -176,20 +204,29 @@ export default function Personal({ ready, onHome }) {
         </svg>
       </section>
 
-      {/* Formula 1: Ferrari, 44 and 16 */}
+      {/* Formula 1: Ferrari at Monza, 44 and 16 */}
       <section className="lv-ch lv-f1" data-acc="ferrari" data-scene="f1" data-lead="44">
         <div className="lv-sticky">
-          <div className="f1-nums" aria-hidden="true">
-            <span className="f1-n f1-44">44</span>
-            <span className="f1-n f1-16">16</span>
+          <div className="lv-scene f1-stage">
+            <LoveScene
+              ref={f1Ref}
+              kind="f1"
+              colors={F1}
+              className="lv-fill"
+              label="Two cars, 44 and 16, racing a lap of Monza"
+              onMarkers={placeMarks}
+            />
+            <div className="f1-marks" ref={marksRef} aria-hidden="true">
+              {CORNERS.map((c) => (
+                <span className="f1-mark f1-corner" key={c.n}><b>{c.n}</b><em>{c.name}</em></span>
+              ))}
+              <span className="f1-mark f1-sec">S2</span>
+              <span className="f1-mark f1-sec">S3</span>
+              <span className="f1-mark f1-sec">S1</span>
+              <span className="f1-mark f1-note">Speed trap</span>
+              <span className="f1-mark f1-note">Start</span>
+            </div>
           </div>
-          <LoveScene
-            ref={f1Ref}
-            kind="f1"
-            colors={F1}
-            className="lv-scene"
-            label="Two cars, 44 and 16, racing a lap of Monza"
-          />
           <div className="lv-copy">
             <span className="lv-tag">Formula 1</span>
             <h2 className="lv-title">Seeing red on <em>Sundays</em></h2>
@@ -197,16 +234,24 @@ export default function Personal({ ready, onHome }) {
               Formula 1 came later, and it came in red. Ferrari, with two drivers I would watch anywhere:
             </p>
             <ul className="f1-drivers">
-              <li><i className="f1-dot is-44" />Lewis Hamilton <span>44</span></li>
-              <li><i className="f1-dot is-16" />Charles Leclerc <span>16</span></li>
+              <li className="is-44"><span className="f1-no">44</span>Lewis Hamilton</li>
+              <li className="is-16"><span className="f1-no">16</span>Charles Leclerc</li>
             </ul>
+            <dl className="f1-stats">
+              <div><dt>Circuit</dt><dd>5.793<small> km</small></dd></div>
+              <div><dt>Laps</dt><dd>53</dd></div>
+              <div><dt>Corners</dt><dd>11</dd></div>
+              <div><dt>Known as</dt><dd><i>Tempio della Velocità</i></dd></div>
+            </dl>
           </div>
           <div className="f1-board" aria-hidden="true">
             <span className="f1-label">Monza · Lap 1</span>
             <span className="f1-clock">0:00.000</span>
+            <span className="f1-label">S1</span><span className="f1-split">—</span>
+            <span className="f1-label">S2</span><span className="f1-split">—</span>
+            <span className="f1-label">S3</span><span className="f1-split">—</span>
             <span className="f1-label">Leader</span>
-            <span className="f1-lead">44</span>
-            <span className="f1-gap">+0.000</span>
+            <span className="f1-leadrow"><b className="f1-lead">44</b><span className="f1-gap">+0.000</span></span>
           </div>
         </div>
       </section>

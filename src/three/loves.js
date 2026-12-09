@@ -8,7 +8,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
-import { carAt } from '../lib/race.js'
+import { carAt, leaderAt, MONZA, CORNERS, SECTORS, SPEED_TRAP } from '../lib/race.js'
 
 /**
  * Scenes for the personal page ("Made in Bengaluru"). Same drawing style as
@@ -129,18 +129,7 @@ function buildF1(k, C) {
   const dim = k.line(COOL, 0.3)
   const cool = k.line(COOL, 0.7)
 
-  // Monza, traced from its layout and run the right way round: the main
-  // straight, the first chicane, Curva Grande, Roggia, the two Lesmos, the
-  // Serraglio down to Ascari, and the Parabolica back onto the straight
-  const ctrl = [
-    [1.333, 1.000], [0.333, 1.000], [-0.422, 1.000], [-0.556, 0.944], [-0.667, 1.033],
-    [-0.800, 0.978], [-1.222, 1.022], [-1.500, 0.956], [-1.667, 0.700], [-1.722, 0.367],
-    [-1.711, 0.067], [-1.667, -0.111], [-1.767, -0.222], [-1.800, -0.444], [-1.978, -0.689],
-    [-2.089, -0.844], [-1.933, -1.000], [-1.644, -1.156], [-1.444, -1.133], [-1.278, -1.000],
-    [-0.833, -0.356], [-0.422, 0.244], [-0.278, 0.400], [-0.111, 0.333], [0.056, 0.478],
-    [0.444, 0.500], [1.444, 0.500], [1.800, 0.522], [1.978, 0.644], [1.944, 0.889],
-    [1.722, 1.000],
-  ]
+  const ctrl = MONZA
   const curve = new CatmullRomCurve3(ctrl.map(([x, z]) => new Vector3(x, 0, z)), true, 'centripetal')
   const N = 420
   const pts = curve.getSpacedPoints(N)
@@ -182,6 +171,35 @@ function buildF1(k, C) {
     g.add(k.lines([pts[0].x + nx * W, 0, pts[0].z + nz * W, pts[0].x - nx * W, 0, pts[0].z - nz * W], dim))
   }
 
+  // sector lines across the track
+  const tick = []
+  const across = (u, w) => {
+    const i = Math.round(u * N) % N
+    const [nx, nz] = side(i)
+    return [pts[i].x + nx * w, 0.002, pts[i].z + nz * w, pts[i].x - nx * w, 0.002, pts[i].z - nz * w]
+  }
+  SECTORS.forEach((u) => tick.push(...across(u, W * 1.6)))
+  g.add(k.lines(tick, k.line(0xffffff, 0.7)))
+  g.add(k.lines(across(SPEED_TRAP, W * 1.2), k.line(C.alt, 0.6)))
+
+  // the lap so far: the centre line lights up behind the leader
+  const lit = dynLines(k, g, N)
+  const litC = new Color(C.acc)
+
+  // points the page labels: corners (pushed off the track, away from its
+  // middle), the sector starts, the speed trap and the start line
+  const off = (u, d) => {
+    const i = Math.round(u * N) % N
+    let [nx, nz] = side(i)
+    if (nx * pts[i].x + nz * pts[i].z < 0) { nx = -nx; nz = -nz }
+    return new Vector3(pts[i].x + nx * d, 0, pts[i].z + nz * d)
+  }
+  const markers = [
+    ...CORNERS.map((c) => off(c.u, 0.26)),
+    off(SECTORS[0], -0.2), off(SECTORS[1], -0.2), off(0.012, -0.2),
+    off(SPEED_TRAP, 0.22), off(0, 0.22),
+  ]
+
   const cars = [
     { no: 44, color: new Color(C.acc) },
     { no: 16, color: new Color(C.alt) },
@@ -196,8 +214,16 @@ function buildF1(k, C) {
   g.scale.setScalar(0.95)
   return {
     group: g,
-    view: { yaw: 0, pitch: 0, dist: 7.4, target: [-0.45, 0, 0], h: 0.8, z: 0.6 },
+    view: { yaw: 0, pitch: 0, dist: 8.3, target: [-0.05, 0, 0.05], h: 0.8, z: 0.6 },
+    markers,
     update(t, p) {
+      lit.begin()
+      const end = Math.min(N, Math.floor(leaderAt(p) * N))
+      for (let i = 0; i < end; i++) {
+        const f = 0.25 + 0.45 * (i / Math.max(end, 1))
+        lit.seg(pts[i].x, 0.004, pts[i].z, pts[i + 1].x, 0.004, pts[i + 1].z, litC, f, f)
+      }
+      lit.end()
       cars.forEach((c, ci) => {
         const u = carAt(p, c.no) + 0.004 * Math.sin(t * 1.5 + ci)
         at(u, c.dot.position)
@@ -217,7 +243,7 @@ function buildF1(k, C) {
 
 const BUILDERS = { cricket: buildCricket, f1: buildF1 }
 
-export function createLoveScene(canvas, { kind, colors, reduce = false }) {
+export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setClearColor(0x000000, 0)
@@ -253,7 +279,16 @@ export function createLoveScene(canvas, { kind, colors, reduce = false }) {
     pivot.rotation.set(py * 0.08, view.yaw + sway + px * 0.2, 0)
     model.update(reduce ? 0 : clock.t, progress)
     composer.render()
+    if (model.markers && onMarkers) {
+      model.group.updateMatrixWorld()
+      const w = canvas.clientWidth, h = canvas.clientHeight
+      onMarkers(model.markers.map((m) => {
+        tmp.copy(m).applyMatrix4(model.group.matrixWorld).project(camera)
+        return [((tmp.x + 1) / 2) * w, ((1 - tmp.y) / 2) * h]
+      }))
+    }
   }
+  const tmp = new Vector3()
   const loop = (now) => {
     if (!running) return
     raf = requestAnimationFrame(loop)

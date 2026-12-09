@@ -1811,47 +1811,109 @@ html.is-personal body { background: #050505; }
 .vb-ball path { fill: none; stroke: var(--sig-br); stroke-width: 1.2; }
 .vb-ball { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sig) 60%, transparent)); }
 
-/* Formula 1: the two numbers stacked behind the circuit; the leader fills */
-.f1-nums {
+/* Formula 1 at Monza: the track with its corners labelled, a timing board,
+   and the drivers' numbers; the leader's number fills */
+.f1-stage { right: -2vw; }
+.lv-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+.f1-marks { position: absolute; inset: 0; pointer-events: none; }
+.f1-mark {
   position: absolute;
-  right: 4vw;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 0.78;
-  pointer-events: none;
-  user-select: none;
-}
-.f1-n {
-  font-family: var(--name);
-  font-size: min(26vw, 40vh);
-  letter-spacing: -0.04em;
-  color: transparent;
-  -webkit-text-stroke: 1px color-mix(in srgb, var(--n) 34%, transparent);
-  transition: color 0.6s ease, -webkit-text-stroke-color 0.6s ease;
-}
-.f1-44 { --n: #e8251b; }
-.f1-16 { --n: #ffcf1f; font-style: italic; }
-.lv-f1[data-lead="44"] .f1-44,
-.lv-f1[data-lead="16"] .f1-16 {
-  color: color-mix(in srgb, var(--n) 16%, transparent);
-  -webkit-text-stroke-color: color-mix(in srgb, var(--n) 60%, transparent);
-}
-.f1-drivers { list-style: none; display: grid; gap: 0.55rem; margin-top: 0.2rem; }
-.f1-drivers li {
+  left: 0; top: 0;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  font-family: var(--name);
-  font-size: clamp(1.3rem, 1.9vw, 1.6rem);
-  color: var(--t1);
+  gap: 0.45rem;
+  font-family: var(--mono);
+  white-space: nowrap;
+  will-change: transform;
 }
-.f1-drivers span { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; color: var(--t3); }
-.f1-dot { width: 8px; height: 8px; border-radius: 50%; }
-.f1-dot.is-44 { background: #e8251b; box-shadow: 0 0 10px 2px rgba(232, 37, 27, 0.55); }
-.f1-dot.is-16 { background: #ffcf1f; box-shadow: 0 0 10px 2px rgba(255, 207, 31, 0.45); }
+.f1-corner b {
+  display: grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  margin: -0.675rem 0 0 -0.675rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #0a0a0a;
+  font-size: 0.56rem;
+  font-weight: 500;
+  color: var(--t2);
+  transition: color 0.3s, border-color 0.3s, box-shadow 0.3s, background 0.3s;
+}
+.f1-corner em {
+  position: absolute;
+  left: 0.95rem;
+  top: 50%;
+  margin-top: -0.6em;
+  font-style: normal;
+  font-size: 0.56rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--t1);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.f1-corner.is-on b {
+  color: #0a0a0a;
+  background: var(--sig-br);
+  border-color: var(--sig-br);
+  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--sig) 55%, transparent);
+}
+.f1-corner.is-on em { opacity: 1; transform: none; }
+.f1-corner.is-flip em { left: auto; right: 0.95rem; transform: translateX(4px); }
+.f1-corner.is-flip.is-on em { transform: none; }
+.f1-sec, .f1-note {
+  font-size: 0.52rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transform-origin: 0 0;
+}
+.f1-sec { color: #fff; }
+.f1-sec::before, .f1-note::before { content: ''; }
+.f1-note { color: var(--t3); }
+.f1-sec, .f1-note { margin: -0.4em 0 0 -1em; }
+
+.f1-drivers { list-style: none; display: grid; gap: 0.35rem; margin-top: 0.3rem; }
+.f1-drivers li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  font-family: var(--name);
+  font-size: clamp(1.25rem, 1.8vw, 1.5rem);
+  color: var(--t2);
+  transition: color 0.4s;
+}
+.f1-no {
+  min-width: 2.6ch;
+  font-size: clamp(2.2rem, 3.4vw, 3rem);
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--n) 60%, transparent);
+  transition: color 0.4s, text-shadow 0.4s;
+}
+.f1-drivers .is-44 { --n: #e8251b; }
+.f1-drivers .is-16 { --n: #ffcf1f; }
+.f1-drivers .is-16 .f1-no { font-style: italic; }
+.lv-f1[data-lead="44"] .is-44,
+.lv-f1[data-lead="16"] .is-16 { color: var(--t1); }
+.lv-f1[data-lead="44"] .is-44 .f1-no,
+.lv-f1[data-lead="16"] .is-16 .f1-no { color: var(--n); text-shadow: 0 0 18px color-mix(in srgb, var(--n) 45%, transparent); }
+
+.f1-stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto) 1fr;
+  gap: 0.4rem 1.6rem;
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, var(--sig) 30%, transparent);
+}
+.f1-stats dt { font-family: var(--mono); font-size: 0.52rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t3); }
+.f1-stats dd { margin-top: 0.3rem; font-family: var(--name); font-size: 1.5rem; line-height: 1; color: var(--t1); }
+.f1-stats dd small { font-size: 0.6em; color: var(--t3); }
+.f1-stats dd i { font-size: 0.8em; color: var(--sig-br); }
+
 /* timing board, bottom right, like a broadcast graphic stripped bare */
 .f1-board {
   position: absolute;
@@ -1859,17 +1921,24 @@ html.is-personal body { background: #050505; }
   bottom: clamp(1.5rem, 6vh, 3.5rem);
   z-index: 2;
   display: grid;
-  grid-template-columns: auto auto auto;
-  column-gap: 1.2rem;
-  row-gap: 0.25rem;
+  grid-template-columns: auto auto;
+  column-gap: 1.4rem;
+  row-gap: 0.3rem;
   align-items: baseline;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 2px solid var(--sig);
+  background: rgba(5, 5, 5, 0.6);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--t1);
 }
-.f1-label { font-size: 0.56rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t3); }
-.f1-clock { font-size: 1.05rem; grid-column: 2 / 4; }
-.f1-lead { font-size: 1.05rem; color: var(--sig-br); }
+.f1-label { font-size: 0.54rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--t3); }
+.f1-clock { font-size: 1.05rem; text-align: right; }
+.f1-split { font-size: 0.78rem; text-align: right; color: var(--t3); transition: color 0.3s; }
+.f1-split.is-done { color: var(--t1); }
+.f1-leadrow { display: flex; gap: 0.7rem; justify-content: flex-end; align-items: baseline; }
+.f1-lead { font-size: 1.05rem; font-weight: 500; color: #ff6e5e; }
 .lv-f1[data-lead="16"] .f1-lead { color: #ffcf1f; }
 .f1-gap { font-size: 0.72rem; color: var(--t2); }
 
@@ -1895,11 +1964,11 @@ html.is-personal body { background: #050505; }
   .lv-18 { right: 50%; top: auto; bottom: 6vh; transform: translateX(50%); font-size: min(78vw, 44vh); }
   .lv-quotes { margin-top: 0.4rem; }
   .lv-volley { grid-template-columns: 1fr; }
-  .f1-nums { right: 50%; top: auto; bottom: 8vh; transform: translateX(50%); flex-direction: row; gap: 0.1em; }
-  .f1-n { font-size: min(30vw, 22vh); }
-  .f1-board { right: var(--pad); bottom: calc(5.6rem + env(safe-area-inset-bottom)); }
-  .lv-f1 .lv-scene { bottom: 9vh; }
-  .f1-nums { bottom: 14vh; }
+  .f1-stage { right: 0; }
+  .f1-stats, .f1-corner em, .f1-note { display: none; }
+  .f1-board { right: var(--pad); bottom: calc(5.6rem + env(safe-area-inset-bottom)); padding: 0.6rem 0.8rem; }
+  .f1-board .f1-label:nth-of-type(n+2):not(:last-of-type), .f1-split { display: none; }
+  .lv-f1 .lv-scene { bottom: 14vh; height: 40vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .veil, .lv-open { transition: none; }
