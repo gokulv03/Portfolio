@@ -101,6 +101,7 @@ export default function Projects() {
   const sceneRef = useRef(null)
   const [open, setOpen] = useState(null)
   const [active, setActive] = useState(FLAGSHIP[0])
+  const [more, setMore] = useState(null)
   const wide = useMedia('(min-width: 1000px)')
 
   // Scroll scene (wide, tall-enough screens): the section holds while scroll
@@ -134,9 +135,9 @@ export default function Projects() {
         opacity: 0, y: 26, stagger: 0.1, ease: 'power2.out',
         scrollTrigger: { trigger: el.querySelector('.proj-index'), start: 'top 88%', end: 'top 55%', scrub: 1.2 },
       })
-      gsap.from(el.querySelectorAll('.more-row'), {
-        opacity: 0, y: 26, stagger: 0.08, ease: 'power2.out',
-        scrollTrigger: { trigger: el.querySelector('.more-list'), start: 'top 90%', end: 'top 55%', scrub: 1.2 },
+      gsap.from(el.querySelectorAll('.arch-row'), {
+        opacity: 0, y: 18, stagger: 0.07, ease: 'power2.out',
+        scrollTrigger: { trigger: el.querySelector('.arch'), start: 'top 90%', end: 'top 60%', scrub: 1.2 },
       })
     }, el)
     // this section's triggers may be rebuilt after later sections' ones exist
@@ -191,27 +192,44 @@ export default function Projects() {
       </div>
       </div>
 
-      {/* ── More projects — text-only list ── */}
-      <div className="more-head"><Decode text="More projects" /></div>
-      <div className="more-list">
-        {MORE.map((p) => (
-          <article className="more-row" key={p.id}>
-            <span className="more-num">{p.id}</span>
-            <div className="more-main">
-              <h3 className="more-title">{p.title}</h3>
-              <span className="more-cat">{p.cat}</span>
-              <p className="more-desc">{p.desc}</p>
-              <div className="project-tags">
-                {p.tags.map((t) => <span className="project-tag" key={t}>{t}</span>)}
+      {/* ── More projects — an archive: one thin line each; a line opens in
+          place to its description, tools and source ── */}
+      <div className="arch">
+        <div className="arch-head">
+          <Decode text="More projects" />
+          <span className="arch-count">{String(MORE.length).padStart(2, '0')}</span>
+        </div>
+        {MORE.map((p) => {
+          const on = more === p.id
+          return (
+            <div className={`arch-row${on ? ' is-open' : ''}`} key={p.id}>
+              <button
+                className="arch-line"
+                aria-expanded={on}
+                aria-controls={`arch-${p.id}`}
+                onClick={() => setMore(on ? null : p.id)}
+              >
+                <span className="arch-num">{p.id}</span>
+                <span className="arch-title">{p.title}</span>
+                <span className="arch-cat">{p.cat}</span>
+                <span className="arch-mark" aria-hidden="true" />
+                <i className="arch-rule" aria-hidden="true" />
+              </button>
+              <div className="arch-body" id={`arch-${p.id}`} role="region" aria-label={p.title} inert={on ? undefined : ''}>
+                <div className="arch-body-in">
+                  <span className="arch-cat-sm">{p.cat}</span>
+                  <p className="arch-desc">{p.desc}</p>
+                  <div className="arch-foot">
+                    <span className="arch-tags">{p.tags.join('  /  ')}</span>
+                    {p.repo
+                      ? <a className="arch-src" href={p.repo} target="_blank" rel="noreferrer">Source on GitHub <span aria-hidden="true">↗</span></a>
+                      : <span className="arch-nosrc">Academic · no public code</span>}
+                  </div>
+                </div>
               </div>
             </div>
-            <div className="more-side">
-              {p.repo
-                ? <a className="project-btn" href={p.repo} target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-                : <span className="more-norepo">Academic</span>}
-            </div>
-          </article>
-        ))}
+          )
+        })}
       </div>
 
       {/* portalled to <body> so it stacks above the fixed nav, not inside this section */}
