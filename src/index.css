@@ -1710,7 +1710,6 @@ html.is-personal body { background: #050505; }
 
 /* a chapter played by scroll: the screen holds while --p runs 0 to 1 */
 .lv-ch { position: relative; height: 210vh; }
-.lv-cricket { height: 330vh; } /* the show needs room for its two figures */
 .lv-sticky {
   position: sticky;
   top: 0;
@@ -1757,9 +1756,7 @@ html.is-personal body { background: #050505; }
   text-transform: uppercase;
   color: var(--t3);
 }
-.lv-q1 { --in: clamp(0, (var(--p, 0) - 0.4) * 8, 1); }
-.lv-q2 { --in: clamp(0, (var(--p, 0) - 0.74) * 8, 1); }
-.lv-q { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 12px)); }
+.lv-q { opacity: var(--in, 1); transform: translateY(calc((1 - var(--in, 1)) * 12px)); }
 
 /* field positions (cricket): names only, dim until the ball goes there */
 .lv-pin.lv-field em {

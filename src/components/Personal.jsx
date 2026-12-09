@@ -24,14 +24,12 @@ const ACCENTS = {
   ferrari:   { '--sig': '#e8251b', '--sig-br': '#ff6e5e', '--sig-mid': '#ef3b2c' }, // rosso corsa
   home:      { '--sig': '#efcf9f', '--sig-br': '#fff1db', '--sig-mid': '#efcf9f' }, // candle light
 }
-const CRICKET = { acc: 0xe3283a, gold: 0xd9a944 }
 const F1 = { acc: 0xe8251b, alt: 0xffcf1f }
 const VOLLEY = { acc: 0x3f7bff, ball: 0xffd23f }
 const GLOBE = { acc: 0xab8aee, home: 0xffcf8a, land: 0xb3a6d6 }
 
 export default function Personal({ ready, onHome }) {
   const rootRef = useRef(null)
-  const cricketRef = useRef(null)
   const volleyRef = useRef(null)
   const f1Ref = useRef(null)
   const marksRef = useRef(null)
@@ -67,7 +65,6 @@ export default function Personal({ ready, onHome }) {
           end: 'bottom bottom',
           onUpdate: (self) => {
             el.style.setProperty('--p', self.progress.toFixed(4))
-            if (el.dataset.scene === 'cricket') cricketRef.current?.setProgress(self.progress)
             if (el.dataset.scene === 'volley') rally(el, self.progress)
             if (el.dataset.scene === 'globe') trip(el, self.progress)
             if (el.dataset.scene === 'f1') race(el, self.progress)
@@ -179,35 +176,24 @@ export default function Personal({ ready, onHome }) {
         <span className="pj-hint">Scroll</span>
       </header>
 
-      {/* Cricket: RCB, Kohli, 18 — a drone show */}
-      <section className="lv-ch lv-cricket" data-acc="rcb" data-scene="cricket">
-        <div className="lv-sticky">
-          <div className="lv-scene lv-stage">
-            <LoveScene
-              ref={cricketRef}
-              kind="cricket"
-              colors={CRICKET}
-              className="lv-fill"
-              label="A drone show: lights form a batter playing a cover drive, then celebrating with arms raised and 18 on his back"
-            />
-          </div>
-          <div className="lv-copy">
-            <span className="lv-tag">Cricket</span>
-            <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
-            <p className="lv-text">
-              I am from Bengaluru, so Royal Challengers Bengaluru was never really a choice.
-              And above every other player there is one: Virat Kohli, number 18.
-            </p>
-            <div className="lv-quotes">
-              <blockquote className="lv-q lv-q1">
-                <p>“He reminds me of myself.”</p>
-                <cite>Sir Viv Richards</cite>
-              </blockquote>
-              <blockquote className="lv-q lv-q2">
-                <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
-                <cite>Nasser Hussain</cite>
-              </blockquote>
-            </div>
+      {/* Cricket: RCB, Kohli, 18 */}
+      <section className="lv-people lv-cricket" data-acc="rcb">
+        <div className="lv-copy">
+          <span className="lv-tag">Cricket</span>
+          <h2 className="lv-title">Red, gold and <em>eighteen</em></h2>
+          <p className="lv-text">
+            I am from Bengaluru, so Royal Challengers Bengaluru was never really a choice.
+            And above every other player there is one: Virat Kohli, number 18.
+          </p>
+          <div className="lv-quotes">
+            <blockquote className="lv-q lv-q1">
+              <p>“He reminds me of myself.”</p>
+              <cite>Sir Viv Richards</cite>
+            </blockquote>
+            <blockquote className="lv-q lv-q2">
+              <p>“In run chases, in the history of the game, there is Virat Kohli, there is daylight and then there is the rest.”</p>
+              <cite>Nasser Hussain</cite>
+            </blockquote>
           </div>
         </div>
       </section>
