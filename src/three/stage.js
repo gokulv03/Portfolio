@@ -2,7 +2,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, LineSegments, EdgesGeometry,
   BoxGeometry, CylinderGeometry, TorusGeometry, SphereGeometry, BufferGeometry,
   Float32BufferAttribute, LineBasicMaterial, MeshBasicMaterial, Vector3, Vector2,
-  WebGLRenderTarget, HalfFloatType,
+  WebGLRenderTarget, HalfFloatType, Shape, ExtrudeGeometry, DoubleSide, Color,
 } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
@@ -184,53 +184,169 @@ function buildRail(k) {
   }
 }
 
-/* ── Vehicle-to-vehicle visible-light link ── */
+/* line segments rewritten every frame, each end with its own brightness, so
+   a moving trace can fade out at its ends */
+function dynLines(k, parent, maxSegs, opacity = 1) {
+  const mat = k.line(0xffffff, opacity)
+  mat.vertexColors = true
+  const obj = k.lines(new Array(maxSegs * 6).fill(0), mat)
+  obj.frustumCulled = false
+  parent.add(obj)
+  const pos = obj.geometry.attributes.position
+  const col = new Float32BufferAttribute(new Float32Array(maxSegs * 6), 3)
+  obj.geometry.setAttribute('color', col)
+  let n = 0
+  return {
+    obj,
+    begin() { n = 0 },
+    seg(x0, y0, z0, x1, y1, z1, c, f0, f1) {
+      if (n >= maxSegs) return
+      const i = n * 2
+      pos.setXYZ(i, x0, y0, z0); pos.setXYZ(i + 1, x1, y1, z1)
+      col.setXYZ(i, c.r * f0, c.g * f0, c.b * f0); col.setXYZ(i + 1, c.r * f1, c.g * f1, c.b * f1)
+      n++
+    },
+    end() {
+      pos.needsUpdate = true
+      col.needsUpdate = true
+      obj.geometry.setDrawRange(0, n * 2)
+    },
+  }
+}
+
+const smooth = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t) }
+
+/* ── Vehicle-to-vehicle visible-light link. The lead car's tail lamp is the
+      transmitter: its light carries a Manchester-coded stream (a transition
+      in the middle of every bit) back to a photodiode on the car behind,
+      which shifts the decoded bits into a register above it. Both cars are
+      driving: the road runs under them and the wheels turn. ── */
 function buildV2V(k) {
   const g = new Group()
   const cool = k.line(COOL, 0.8)
   const dim = k.line(COOL, 0.3)
-  const amberDim = k.line(AMBER, 0.28)
+  const amberC = new Color(AMBER)
+  const coolC = new Color(COOL)
 
+  // side profile of a small saloon, extruded to its width; the front is +x
+  const profile = new Shape()
+  ;[[-0.68, 0.12], [0.68, 0.12], [0.68, 0.3], [0.62, 0.36], [0.3, 0.385], [0.12, 0.56],
+    [-0.3, 0.56], [-0.5, 0.385], [-0.66, 0.36], [-0.68, 0.3]]
+    .forEach(([x, y], i) => (i ? profile.lineTo(x, y) : profile.moveTo(x, y)))
+  profile.closePath()
+  const win = [[0.27, 0.4], [0.11, 0.535], [-0.28, 0.535], [-0.46, 0.4], [0.27, 0.4]]
+
+  const wheels = []
   const car = (x) => {
     const c = new Group()
-    place(c, k.part(new BoxGeometry(1.3, 0.26, 0.62), cool), 0, 0.24, 0)
-    place(c, k.part(new BoxGeometry(0.66, 0.22, 0.54), cool), -0.1, 0.48, 0)
-    for (const wx of [-0.42, 0.42]) for (const wz of [-0.32, 0.32]) {
-      const w = place(c, k.part(new CylinderGeometry(0.13, 0.13, 0.08, 14), cool), wx, 0.13, wz)
+    const body = new ExtrudeGeometry(profile, { depth: 0.6, bevelEnabled: false })
+    body.translate(0, 0, -0.3)
+    c.add(k.part(body, cool, 12))
+    const wl = []
+    for (const z of [-0.302, 0.302]) wl.push(...chain(win.map(([a, b]) => [a, b, z])))
+    c.add(k.lines(wl, dim))
+    for (const wx of [-0.42, 0.42]) for (const wz of [-0.31, 0.31]) {
+      const w = place(c, k.part(new CylinderGeometry(0.12, 0.12, 0.07, 14), cool), wx, 0.12, wz)
       w.rotation.x = Math.PI / 2
+      wheels.push(w)
     }
     return place(g, c, x, 0, 0)
   }
-  car(-1.45)
-  car(1.45)
+  car(1.45)  // lead: transmits from its tail lamp
+  car(-1.45) // follower: receives at its nose
 
-  // road edges + dashed centre line
-  const road = [-2.3, 0, -0.62, 2.3, 0, -0.62, -2.3, 0, 0.62, 2.3, 0, 0.62]
-  for (let x = -2.2; x < 2.2; x += 0.5) road.push(x, 0, 0, x + 0.24, 0, 0)
-  g.add(k.lines(road, dim))
+  // road edges, and centre dashes that run past (redrawn each frame)
+  g.add(k.lines([-2.4, 0, -0.62, 2.4, 0, -0.62, -2.4, 0, 0.62, 2.4, 0, 0.62], dim))
+  const dashes = dynLines(k, g, 14)
 
-  // light path: emitter on the lead car's front, photodiode on the follower's rear
-  const x0 = -0.78, x1 = 0.78, y = 0.26
-  g.add(k.lines([x0, y, -0.2, x1, y, -0.06, x0, y, 0.2, x1, y, 0.06], amberDim))
-  const lamp = place(g, k.mesh(new BoxGeometry(0.05, 0.1, 0.44), k.solid(AMBER, 1)), x0 - 0.02, y, 0)
-  place(g, k.part(new BoxGeometry(0.05, 0.14, 0.2), k.line(AMBER, 0.9)), x1 + 0.02, y, 0)
+  // tail lamp, photodiode, and the cone of light between them
+  const xE = 0.765, xR = -0.765, yL = 0.29
+  const lamp = place(g, k.mesh(new BoxGeometry(0.03, 0.07, 0.16), k.solid(AMBER, 1)), xE + 0.005, yL, 0)
+  place(g, k.part(new BoxGeometry(0.04, 0.1, 0.14), k.line(AMBER, 0.9)), xR - 0.01, yL, 0)
+  const E = [[xE, yL - 0.035, -0.07], [xE, yL + 0.035, -0.07], [xE, yL + 0.035, 0.07], [xE, yL - 0.035, 0.07]]
+  const R = [[xR, yL - 0.12, -0.24], [xR, yL + 0.12, -0.24], [xR, yL + 0.12, 0.24], [xR, yL - 0.12, 0.24]]
+  const tri = []
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4
+    tri.push(...E[i], ...E[j], ...R[j], ...E[i], ...R[j], ...R[i])
+  }
+  const coneGeo = new BufferGeometry()
+  coneGeo.setAttribute('position', new Float32BufferAttribute(tri, 3))
+  const coneMat = k.solid(AMBER, 0.05)
+  coneMat.side = DoubleSide
+  coneMat.depthWrite = false
+  g.add(k.mesh(coneGeo, coneMat))
+  g.add(k.lines(E.flatMap((e, i) => [...e, ...R[i]]), k.line(AMBER, 0.1)))
 
-  // Manchester-coded bit slabs travelling down the beam
-  const pattern = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0]
-  const bits = pattern.map(() => place(g, k.mesh(new BoxGeometry(0.06, 0.1, 0.24), k.solid(AMBER, 1))))
+  // the Manchester trace riding the beam, from the lamp to the photodiode
+  const wave = dynLines(k, g, 48)
+  const pattern = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1]
+  const L = pattern.length
+  const bitAt = (i) => pattern[((i % L) + L) % L]
+  const levelAt = (h) => { const b = bitAt(Math.floor(h / 2)); return ((h % 2) + 2) % 2 === 0 ? b : 1 - b }
+  const hw = 0.1                 // half a bit, in model units along the beam
+  const span = xE - xR
+  const lo = yL - 0.075, hi = yL + 0.075
+  const fade = (d) => smooth(0, 0.14, d) * smooth(0, 0.14, span - d)
+
+  // decoded bits: a readout of eight bars on the roadside beside the
+  // follower (tall for 1, short for 0), newest nearest the photodiode, fed
+  // by a lead from it
+  const zB = 0.86
+  const reg = []
+  for (let i = 0; i < 8; i++) {
+    const bar = new BoxGeometry(0.06, 1, 0.06)
+    bar.translate(0, 0.5, 0)
+    reg.push(place(g, k.mesh(bar, k.solid(AMBER, 1)), -1.06 - i * 0.1, 0, zB))
+  }
+  g.add(k.lines([-1.84, 0.002, zB, -1.0, 0.002, zB], dim))
+  g.add(k.lines([
+    xR - 0.03, yL - 0.05, 0, xR - 0.03, 0.002, 0,
+    xR - 0.03, 0.002, 0, xR - 0.03, 0.002, zB,
+    xR - 0.03, 0.002, zB, -1.0, 0.002, zB,
+  ], k.line(AMBER, 0.25)))
 
   g.scale.setScalar(0.78)
   return {
     group: g,
     update(t) {
-      const flow = t * 0.32
-      bits.forEach((bit, i) => {
-        const u = (flow + i / bits.length) % 1
-        bit.position.set(x0 + 0.08 + u * (x1 - x0 - 0.16), y, 0)
-        bit.scale.z = 1 - u * 0.55
-        bit.material.opacity = pattern[i] ? 0.95 : 0.14
+      const s = t * 3.2 // half-bits sent so far
+
+      wave.begin()
+      let h = Math.floor(s), da = 0, prev = null
+      while (da < span) {
+        const db = Math.min(span, (s - h) * hw)
+        const y = levelAt(h) ? hi : lo
+        if (prev !== null && prev !== y) wave.seg(xE - da, prev, 0, xE - da, y, 0, amberC, fade(da), fade(da))
+        wave.seg(xE - da, y, 0, xE - db, y, 0, amberC, fade(da), fade(db))
+        prev = y; da = db; h--
+      }
+      wave.end()
+
+      const on = levelAt(Math.floor(s))
+      lamp.material.opacity = on ? 1 : 0.22
+      coneMat.opacity = 0.03 + 0.04 * on
+
+      const r = (s - span / hw) / 2 // bits received so far
+      const newest = Math.floor(r) - 1
+      const flash = Math.pow(1 - (r % 1), 3)
+      reg.forEach((m, i) => {
+        const bit = bitAt(newest - i)
+        m.material.opacity = bit ? 0.95 : 0.3
+        m.scale.y = (bit ? 0.2 : 0.035) * (i === 0 ? 1 + 0.5 * flash : 1)
       })
-      lamp.material.opacity = pattern[Math.floor(flow * pattern.length) % pattern.length] ? 1 : 0.3
+
+      const dist = t * 0.55
+      wheels.forEach((w) => { w.rotation.y = -dist / 0.12 })
+      dashes.begin()
+      for (let i = 0; i < 12; i++) {
+        const x0 = -3 + ((((i * 0.5 - dist) % 6) + 6) % 6)
+        const a = Math.max(x0, -2.3), b = Math.min(x0 + 0.24, 2.3)
+        if (b <= a) continue
+        const f = 0.55 * smooth(2.3, 1.7, Math.abs((a + b) / 2))
+        dashes.seg(a, 0, 0, b, 0, 0, coolC, f, f)
+      }
+      dashes.end()
     },
   }
 }
