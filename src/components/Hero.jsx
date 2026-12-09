@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
-import Orb from './Orb.jsx'
+import GlassOrb from './GlassOrb.jsx'
 import Decode from './Decode.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -83,21 +83,18 @@ export default function Hero({ ready }) {
   }, [])
 
 
-  // The orb answers the pointer: its rim light turns to face the cursor and
+  // The orb answers the pointer: its light turns to face the cursor and
   // brightens as it nears, and the signal swells under it. With no mouse
-  // nearby the rim drifts slowly round on its own.
+  // nearby the light drifts slowly round on its own.
   const probe = useRef({ x: 0.5, near: 0 })
-  const rimRef = useRef(null)
+  const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0 })
   const pointer = useRef(null)
   useEffect(() => {
     const hero = heroRef.current
-    const rim = rimRef.current
     const orb = orbRef.current
-    if (!hero || !rim || !orb) return
+    if (!hero || !orb) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    rim.classList.add('is-driven')
-    const base = Math.atan2(-13, -18) // the rim's lit edge sits upper left
-    let angle = 0, near = 0, x = 0.5, raf = 0, last = performance.now(), visible = true
+    let angle = light.current.angle, near = 0, x = 0.5, raf = 0, last = performance.now(), visible = true
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
     io.observe(hero)
     const onMove = (e) => { if (e.pointerType === 'mouse') pointer.current = { x: e.clientX, y: e.clientY } }
@@ -115,7 +112,7 @@ export default function Hero({ ready }) {
       const p = pointer.current
       if (p && rad > 0) {
         const dx = p.x - cx, dy = p.y - cy
-        target = Math.atan2(dy, dx) - base
+        target = Math.atan2(dy, dx)
         nearT = Math.min(1, Math.max(0, 1.5 - Math.hypot(dx, dy) / rad))
         xT = Math.min(1, Math.max(0, (p.x - r.left) / r.width))
       }
@@ -127,8 +124,8 @@ export default function Hero({ ready }) {
       x += (xT - x) * (1 - Math.exp(-dt * 5))
       probe.current.near = near
       probe.current.x = x
-      rim.style.rotate = `${angle.toFixed(4)}rad`
-      rim.style.filter = `brightness(${(1 + 0.7 * near).toFixed(3)})`
+      light.current.angle = angle
+      light.current.near = near
     }
     raf = requestAnimationFrame(tick)
     return () => {
@@ -136,7 +133,6 @@ export default function Hero({ ready }) {
       io.disconnect()
       hero.removeEventListener('pointermove', onMove)
       hero.removeEventListener('pointerleave', onLeave)
-      rim.classList.remove('is-driven')
     }
   }, [])
 
@@ -226,7 +222,7 @@ export default function Hero({ ready }) {
               animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.02 }}
               transition={{ scale: { duration: 1.8, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.3 } }}
             >
-              <Orb probe={probe} rimRef={rimRef} />
+              <GlassOrb light={light} probe={probe} />
             </motion.div>
           </motion.div>
         </div>

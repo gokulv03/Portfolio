@@ -474,7 +474,17 @@ html.is-personal .backdrop { display: none; }
     0 40px 120px -40px rgba(0, 0, 0, 0.9);
 }
 .orb-signal { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0.58; }
-/* the crimson rim of light, drifting slowly round the edge */
+/* the rendered orb (GlassOrb.jsx): its canvas is 1.5x the sphere, so the
+   corona and the orbit have room around it */
+.glass-orb { position: absolute; inset: 0; }
+.glass-orb-canvas {
+  position: absolute;
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  max-width: none;
+}
+/* the crimson rim of light, drifting slowly round the edge (CSS fallback orb) */
 .orb-rim {
   position: absolute;
   inset: 0;

@@ -4,7 +4,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
 import SigLine from './SigLine.jsx'
 import Decode from './Decode.jsx'
-import Orb from './Orb.jsx'
+import GlassOrb from './GlassOrb.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -98,7 +98,7 @@ export default function Contact() {
     <section className="contact" id="contact" ref={sectionRef}>
       {/* the bookend: the signature line returns and opens into the orb */}
       <div className="contact-orb" aria-hidden="true">
-        <div className="contact-orb-grow"><Orb /></div>
+        <div className="contact-orb-grow"><GlassOrb /></div>
         <i className="contact-orb-line" />
       </div>
 
