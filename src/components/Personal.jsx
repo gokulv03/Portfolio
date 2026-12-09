@@ -188,7 +188,7 @@ export default function Personal({ ready, onHome }) {
               kind="cricket"
               colors={CRICKET}
               className="lv-fill"
-              label="A drone show of lights forming a cricket ball, a bat and stumps, a crown, and the number 18"
+              label="A drone show: lights form a batter playing a cover drive, then celebrating with arms raised and 18 on his back"
             />
           </div>
           <div className="lv-copy">

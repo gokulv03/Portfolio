@@ -24,22 +24,20 @@ const clamp01 = (x) => Math.min(Math.max(x, 0), 1)
 const lerp = (a, b, t) => a + (b - a) * t
 
 /* ── Cricket, as a drone show: a fleet of lights lifts off a launch grid,
-      hangs in the sky like stars, then flies into formation after
-      formation: a spinning ball with its seam, bat and stumps, a crown for
-      the king, and a giant 18. Each drone flies its own curved path with a
-      staggered start, the way real shows re-form. ── */
+      hangs in the sky like stars, then becomes the batter himself, in
+      two of his moments: the cover drive, side-on with the high front
+      elbow, and the celebration, seen from behind with arms flung up, bat
+      to the sky and 18 across his back. Each drone flies its own curved
+      path with a staggered start, the way real shows re-form. ── */
 const SHOW = [
   { at: 0.04, to: 0.16 }, // lift off into the sky
-  { at: 0.19, to: 0.33 }, // the ball
-  { at: 0.4, to: 0.54 }, // bat and stumps
-  { at: 0.6, to: 0.72 }, // the crown
-  { at: 0.78, to: 0.9 }, // 18
+  { at: 0.22, to: 0.38 }, // the cover drive
+  { at: 0.56, to: 0.72 }, // the celebration
 ]
 
 // fill a shape drawn on a 2D canvas with evenly spaced drones; the canvas's
-// red and green channels pick each drone's colour
-function sampleShape(draw, n, { w = 4.6, y0 = 0.1 } = {}) {
-  const W = 360, H = 260
+// red, green and blue channels pick each drone's colour
+function sampleShape(draw, n, { W = 360, H = 260, w = 4.6, y0 = 0.1 } = {}) {
   const cv = document.createElement('canvas')
   cv.width = W; cv.height = H
   const cx = cv.getContext('2d', { willReadFrequently: true })
@@ -67,9 +65,16 @@ function sampleShape(draw, n, { w = 4.6, y0 = 0.1 } = {}) {
   const keep = []
   for (let i = 0; i < n; i++) keep.push(pts[Math.floor((i * pts.length) / n)] || pts[i % pts.length])
   const s = w / W
+  const tone = (x, y) => {
+    if (x < 0 || y < 0 || x >= W || y >= H || !inside(x, y)) return -1
+    const k = (y * W + x) * 4
+    return (img[k] > 128 ? 1 : 0) + (img[k + 1] > 128 ? 2 : 0) + (img[k + 2] > 128 ? 4 : 0)
+  }
   return keep.map(([x, y]) => {
     const k = (y * W + x) * 4
-    return { x: (x - W / 2) * s, y: (H / 2 - y) * s + y0, z: (Math.random() - 0.5) * 0.12, r: img[k], g: img[k + 1] }
+    const t0 = tone(x, y), R = 4
+    const edge = [[R, 0], [-R, 0], [0, R], [0, -R], [3, 3], [-3, 3], [3, -3], [-3, -3]].some(([dx, dy]) => tone(x + dx, y + dy) !== t0)
+    return { x: (x - W / 2) * s, y: (H / 2 - y) * s + y0, z: (Math.random() - 0.5) * 0.12, r: img[k], g: img[k + 1], b: img[k + 2], edge }
   })
 }
 
@@ -101,68 +106,97 @@ function buildCricket(k, C) {
   })
   // 1: the sky, like stars
   set(() => [(rnd() - 0.5) * 4.6, -0.9 + rnd() * 2.7, (rnd() - 0.5) * 2.2, rnd() < 0.12 ? gold : star])
-  // 2: the ball, a sphere with a gold seam (spun in update)
-  const ga = Math.PI * (3 - Math.sqrt(5))
-  set((i) => {
-    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i
-    const x = Math.cos(th) * r, z = Math.sin(th) * r
-    const seam = Math.abs(z) < 0.1
-    return [x * 1.25, y * 1.25, z * 1.25, seam ? gold : red]
-  })
-  // 3: bat and stumps (red channel: bat, green: stumps, both: ball)
-  const bat = sampleShape((cx, W, H) => {
-    cx.save(); cx.translate(W * 0.36, H * 0.55); cx.rotate(-0.42)
-    cx.fillStyle = '#f00'
-    cx.beginPath(); cx.roundRect(-17, -30, 34, 150, 9); cx.fill() // blade
-    cx.fillRect(-5, -92, 10, 66) // handle
-    cx.restore()
-    cx.fillStyle = '#0f0'
-    for (const dx of [0, 22, 44]) cx.fillRect(W * 0.62 + dx, H * 0.26, 8, 170)
-    cx.fillRect(W * 0.62 - 2, H * 0.22, 24, 6); cx.fillRect(W * 0.62 + 24, H * 0.22, 24, 6)
-    cx.fillStyle = '#ff0'
-    cx.beginPath(); cx.arc(W * 0.52, H * 0.18, 11, 0, Math.PI * 2); cx.fill()
-  }, N)
-  set((i) => { const d = bat[i]; return [d.x, d.y, d.z, d.r > 128 && d.g > 128 ? red : d.r > 128 ? gold : white] })
-  // 4: a crown, gold with red jewels
-  const crown = sampleShape((cx, W, H) => {
-    cx.fillStyle = '#f00'
+  // the figures: red shirt (red channel), white pads and trousers (green),
+  // gold bat, grille and number (blue), skin (red + green). Drones on an
+  // outline or a colour boundary burn brighter, the rest sit back, which
+  // is what gives a drone portrait its line
+  const limb = (cx, pts, width, style) => {
+    cx.strokeStyle = style; cx.lineWidth = width; cx.lineCap = 'round'; cx.lineJoin = 'round'
+    cx.beginPath(); cx.moveTo(...pts[0]); pts.slice(1).forEach((q) => cx.lineTo(...q)); cx.stroke()
+  }
+  const dot = (cx, x, y, r, style) => { cx.fillStyle = style; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.fill() }
+  const RED = '#f00', WHITE = '#0f0', GOLD = '#00f', SKIN = '#ff0'
+  const FIG = { W: 280, H: 380, w: 2.85, y0: 0.05 }
+  const skin = new Color(0xffb27a)
+  const tint = (d) => {
+    const c = d.r > 128 && d.g > 128 ? skin : d.b > 128 ? gold : d.g > 128 ? white : red
+    return c.clone().multiplyScalar(d.edge ? 1.3 : 0.62)
+  }
+
+  // 2: the cover drive, side-on, leaning into it towards the left
+  const drive = sampleShape((cx) => {
+    // back leg braced, toe down; front leg striding out, knee bent over the ball
+    limb(cx, [[182, 220], [210, 288]], 23, WHITE)
+    limb(cx, [[210, 288], [232, 350]], 18, WHITE)
+    limb(cx, [[226, 354], [252, 362]], 11, WHITE)
+    limb(cx, [[160, 220], [112, 276]], 25, WHITE)
+    limb(cx, [[112, 276], [102, 350]], 19, WHITE)
+    limb(cx, [[104, 356], [72, 360]], 12, WHITE)
+    // torso, leaning forward, back curved
+    cx.fillStyle = RED
     cx.beginPath()
-    const bx = W * 0.18, bw = W * 0.64, by = H * 0.78, top = H * 0.2
-    cx.moveTo(bx, by)
-    cx.lineTo(bx, H * 0.42)
-    const peaks = 5
-    for (let q = 0; q < peaks; q++) {
-      const x0 = bx + (bw * q) / (peaks - 1)
-      if (q) cx.lineTo(x0 - bw / (peaks - 1) / 2, H * 0.52)
-      cx.lineTo(x0, q === 2 ? top - 10 : q % 2 ? top + 18 : top)
-    }
-    cx.lineTo(bx + bw, by)
+    cx.moveTo(126, 112)
+    cx.quadraticCurveTo(160, 104, 176, 132)
+    cx.quadraticCurveTo(194, 176, 188, 222)
+    cx.lineTo(150, 228)
+    cx.quadraticCurveTo(126, 182, 112, 136)
     cx.closePath(); cx.fill()
-    cx.fillRect(bx - 6, by - 4, bw + 12, 26)
-    cx.fillStyle = '#ff0'
-    for (let q = 0; q < peaks; q++) {
-      cx.beginPath(); cx.arc(bx + (bw * q) / (peaks - 1), (q === 2 ? top - 10 : q % 2 ? top + 18 : top) - 2, 9, 0, Math.PI * 2); cx.fill()
-    }
-    for (const fx of [0.3, 0.5, 0.7]) { cx.beginPath(); cx.arc(bx + bw * fx, by - 30, 8, 0, Math.PI * 2); cx.fill() }
-  }, N)
-  set((i) => { const d = crown[i]; return [d.x, d.y, d.z, d.g > 128 ? red : gold] })
-  // 5: 18, red with a gold edge
-  const serif = getComputedStyle(document.documentElement).getPropertyValue('--name').trim() || 'serif'
-  const eighteen = sampleShape((cx, W, H) => {
-    cx.fillStyle = '#f00'
-    cx.font = `${H * 1.02}px ${serif}`
+    // helmet with its peak, and the gold grille over the face
+    dot(cx, 116, 90, 19, RED)
+    cx.beginPath(); cx.moveTo(100, 80); cx.lineTo(82, 90); cx.lineTo(100, 92); cx.closePath(); cx.fill()
+    limb(cx, [[98, 96], [100, 108], [114, 114]], 5, GOLD)
+    // the high front elbow, the back arm, gloves together on the handle
+    limb(cx, [[124, 124], [94, 140]], 13, RED)
+    limb(cx, [[94, 140], [92, 192]], 11, SKIN)
+    limb(cx, [[150, 126], [134, 168]], 12, RED)
+    limb(cx, [[134, 168], [98, 196]], 10, SKIN)
+    dot(cx, 94, 198, 9, WHITE)
+    // the bat, angled down past the front pad
+    limb(cx, [[94, 204], [86, 230]], 6, GOLD)
+    limb(cx, [[86, 230], [58, 314]], 17, GOLD)
+  }, N, FIG)
+  set((i) => { const d = drive[i]; return [d.x - 0.15, d.y, d.z, tint(d)] })
+
+  // 3: the celebration, from behind: arms up, bat to the sky, 18 on his back
+  const sans = getComputedStyle(document.documentElement).getPropertyValue('--display').trim() || 'sans-serif'
+  const cheer = sampleShape((cx) => {
+    // legs apart, planted
+    limb(cx, [[124, 262], [116, 312]], 22, WHITE)
+    limb(cx, [[116, 312], [110, 354]], 18, WHITE)
+    limb(cx, [[158, 262], [166, 312]], 22, WHITE)
+    limb(cx, [[166, 312], [174, 354]], 18, WHITE)
+    dot(cx, 106, 358, 9, WHITE); dot(cx, 178, 358, 9, WHITE)
+    // shirt: sloped shoulders, tapering to the waist
+    cx.fillStyle = RED
+    cx.beginPath()
+    cx.moveTo(128, 128)
+    cx.quadraticCurveTo(104, 132, 96, 150)
+    cx.lineTo(104, 182)
+    cx.quadraticCurveTo(108, 226, 110, 266)
+    cx.lineTo(172, 266)
+    cx.quadraticCurveTo(174, 226, 178, 182)
+    cx.lineTo(186, 150)
+    cx.quadraticCurveTo(178, 132, 154, 128)
+    cx.closePath(); cx.fill()
+    // head, helmet off for the moment
+    dot(cx, 141, 108, 18, SKIN)
+    // left arm thrown up and out, fist clenched; red sleeve, then forearm
+    limb(cx, [[102, 146], [82, 124]], 20, RED)
+    limb(cx, [[82, 124], [66, 106], [52, 68]], 12, SKIN)
+    dot(cx, 50, 60, 10, SKIN)
+    // right arm up, bat held high to the sky
+    limb(cx, [[180, 146], [200, 124]], 20, RED)
+    limb(cx, [[200, 124], [214, 106], [224, 70]], 12, SKIN)
+    dot(cx, 225, 64, 9, WHITE)
+    limb(cx, [[226, 60], [232, 36]], 6, GOLD)
+    limb(cx, [[232, 36], [252, -30]], 18, GOLD)
+    // the number on the back of his shirt
+    cx.fillStyle = GOLD
     cx.textAlign = 'center'; cx.textBaseline = 'middle'
-    cx.fillText('18', W / 2, H * 0.56)
-    // the edge: anything within reach of the outside turns gold
-    const im = cx.getImageData(0, 0, W, H), d = im.data, out = new Uint8ClampedArray(d)
-    const a = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3])
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      if (a(x, y) < 100) continue
-      if (a(x - 5, y) < 100 || a(x + 5, y) < 100 || a(x, y - 5) < 100 || a(x, y + 5) < 100) out[(y * W + x) * 4 + 1] = 255
-    }
-    cx.putImageData(new ImageData(out, W, H), 0, 0)
-  }, N, { w: 5.2, y0: 0 })
-  set((i) => { const d = eighteen[i]; return [d.x, d.y, d.z, d.g > 128 ? gold : red] })
+    cx.font = `700 84px ${sans}`
+    cx.fillText('18', 141, 200)
+  }, N, FIG)
+  set((i) => { const d = cheer[i]; return [d.x, d.y, d.z, tint(d)] })
 
   // each drone's personality: start delay, flight lift, twinkle phase
   const delay = new Float32Array(N), lift = new Float32Array(N), phase = new Float32Array(N)
@@ -206,21 +240,11 @@ function buildCricket(k, C) {
   // a faint horizon under the show
   g.add(k.lines([-4.2, -1.56, 1.2, 4.2, -1.56, 1.2], k.line(COOL, 0.12)))
 
-  const spinOf = (f, t) => f === 2 ? t * 0.55 : 0
   const cA = new Vector3(), cB = new Vector3(), tmpC = new Color(), tmpD = new Color()
-  const rot = (x, y, z, a, out) => {
-    // spin about a tilted axis: turn round y, then lean 0.35 rad
-    const c = Math.cos(a), s = Math.sin(a)
-    const x1 = x * c + z * s, z1 = -x * s + z * c
-    const cl = Math.cos(0.35), sl = Math.sin(0.35)
-    return out.set(x1 * cl - y * sl, x1 * sl + y * cl, z1)
-  }
-  const target = (f, i, t, out) => {
+  const target = (f, i, out) => {
     const P = F[f].pos
-    if (f === 2) return rot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], spinOf(f, t), out).add(BALL_AT)
     return out.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])
   }
-  const BALL_AT = new Vector3(0, 0.15, 0)
 
   return {
     group: g,
@@ -235,9 +259,9 @@ function buildCricket(k, C) {
       const lit = smooth(0, 0.035, p)
       for (let i = 0; i < N; i++) {
         const u = smooth(delay[i], delay[i] + 0.55, m)
-        target(from, i, t, cA)
+        target(from, i, cA)
         if (from !== to && u > 0) {
-          target(to, i, t, cB)
+          target(to, i, cB)
           const arc = Math.sin(u * Math.PI) * lift[i]
           cA.lerp(cB, u)
           cA.y += arc * 0.6
