@@ -90,14 +90,14 @@ void main() {
   vec3 V = vec3(0.0, 0.0, 1.0);
   // wrapped lighting: light bends round the folds, as it does on cloth
   float diff = clamp(dot(n, L) * 0.6 + 0.4, 0.0, 1.0);
-  float spec = pow(max(dot(n, normalize(L + V)), 0.0), 26.0) * 0.6;
+  float spec = pow(max(dot(n, normalize(L + V)), 0.0), 44.0) * 0.95;
   float sheen = pow(1.0 - n.z, 1.6);
 
   // satin silver: graphite hollows rising to pale, cool highlights
-  vec3 lo = vec3(0.30, 0.305, 0.32);
-  vec3 hi = vec3(0.92, 0.925, 0.94);
-  vec3 silver = mix(lo, hi, smoothstep(0.28, 1.0, diff));
-  silver += spec * 0.75 + sheen * 0.12;
+  vec3 lo = vec3(0.40, 0.405, 0.42);
+  vec3 hi = vec3(1.0, 1.0, 1.0);
+  vec3 silver = mix(lo, hi, smoothstep(0.3, 0.98, diff));
+  silver += spec * 0.85 + sheen * 0.1;
 
   // the same folds in warm metal; highlights stay pale
   vec3 hue = iris(h * 0.8 + n.x * 0.3 - n.y * 0.2 + uTime * 0.03);
@@ -110,7 +110,15 @@ void main() {
   // uploaded un-premultiplied, which is what made the colour stick.)
   float m = smoothstep(0.05, 0.9, texture(uTrail, vUv).a);
   vec3 col = mix(silver, film, m);
-  outColor = vec4(col * mask, mask);
+
+  // a polished edge on every letter: the slope of the text mask, lit from the
+  // upper left, so outlines catch a thin bright chamfer and a soft shade below
+  vec2 eg = vec2(dFdx(mask), -dFdy(mask));
+  float edge = dot(eg, normalize(vec2(-0.6, 0.8)));
+  col += vec3(1.0) * clamp(edge, 0.0, 1.0) * 0.55;
+  col *= 1.0 - clamp(-edge, 0.0, 1.0) * 0.35;
+
+  outColor = vec4(min(col, vec3(1.0)) * mask, mask);
 }`
 
 function compile(gl, type, src) {
@@ -176,7 +184,8 @@ export function createSilkName(title) {
     const cs = getComputedStyle(title)
     fontPx = parseFloat(cs.fontSize)
     pad = Math.round(fontPx * 0.3)
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    // full pixel density (the canvas is small, so this is cheap): crisper letters
+    dpr = Math.min(window.devicePixelRatio || 1, 2)
     cssW = box.width + pad * 2
     cssH = box.height + pad * 2
     canvas.style.left = `${-pad}px`
