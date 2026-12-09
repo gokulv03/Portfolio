@@ -126,8 +126,6 @@ export default function Projects() {
             if (i !== last) {
               last = i
               setActive(FLAGSHIP[i])
-              // the board behind the page answers each change with a ripple of light
-              window.dispatchEvent(new Event('world:ripple'))
             }
           },
         })

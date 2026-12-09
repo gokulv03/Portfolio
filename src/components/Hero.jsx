@@ -39,9 +39,10 @@ export default function Hero({ ready }) {
   }
   const onPointerLeave = () => { mx.set(0); my.set(0) }
 
-  // Scroll scene. Wide screens: the hero holds while the copy clears and the
-  // orb collapses into a single glowing point, which fades as the camera drops
-  // onto the board behind the page. Narrow screens: a light lift.
+  // Scroll scene. Wide screens: the hero holds while the copy clears, the orb
+  // collapses into a single glowing point, and the point stretches into the
+  // site's signature line across the screen before the page moves on.
+  // Narrow screens: a light lift.
   useEffect(() => {
     const hero = heroRef.current
     const stage = orbRef.current
@@ -52,23 +53,24 @@ export default function Hero({ ready }) {
       // plain wrappers, so the dive never fights the intro's own fades
       const shrink = stage.querySelector('.orb-shrink')
       const dot = stage.querySelector('.orb-dot')
+      const line = hero.querySelector('.hero-line')
       gsap.timeline({
         defaults: { ease: 'none' },
         scrollTrigger: {
-          trigger: hero, start: 'top top', end: '+=150%',
+          trigger: hero, start: 'top top', end: '+=120%',
           pin: true, scrub: 0.7, invalidateOnRefresh: true,
         },
       })
-        .fromTo(content, { y: 0, autoAlpha: 1 }, { y: -50, autoAlpha: 0, duration: 0.22, ease: 'power1.in', immediateRender: false }, 0)
-        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.14, immediateRender: false }, 0)
+        .fromTo(content, { y: 0, autoAlpha: 1 }, { y: 60, autoAlpha: 0, duration: 0.24, ease: 'power1.in', immediateRender: false }, 0)
+        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.16, immediateRender: false }, 0)
         // explicit start values: tweening a filter from 'none' reads as brightness(0)
-        .fromTo(shrink, { scale: 1, filter: 'brightness(1)' }, { scale: 0.012, filter: 'brightness(1.9)', duration: 0.36, ease: 'power3.in', immediateRender: false }, 0.06)
-        .fromTo(dot, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.05, ease: 'power2.out', immediateRender: false }, 0.37)
-        .to(shrink, { autoAlpha: 0, duration: 0.03 }, 0.41)
-        .to(dot, { autoAlpha: 0, scale: 0.15, duration: 0.14, ease: 'power2.in' }, 0.44)
-        // the screen is clear from here: the rest of the hold belongs to the
-        // world behind the page, as its camera drops to the board (World.jsx)
-        .to({}, { duration: 0.4 }, 0.6)
+        .fromTo(shrink, { scale: 1, filter: 'brightness(1)' }, { scale: 0.012, filter: 'brightness(1.9)', duration: 0.4, ease: 'power3.in', immediateRender: false }, 0.06)
+        .fromTo(dot, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.05, ease: 'power2.out', immediateRender: false }, 0.41)
+        .to(shrink, { autoAlpha: 0, duration: 0.03 }, 0.45)
+        // the point becomes the signature line: it stretches out to both edges
+        .fromTo(line, { autoAlpha: 0, scaleX: 0 }, { autoAlpha: 1, scaleX: 1, duration: 0.24, ease: 'power3.out', immediateRender: false }, 0.47)
+        .to(dot, { scale: 0.5, autoAlpha: 0, duration: 0.18, ease: 'power2.in' }, 0.52)
+        .to(line, { autoAlpha: 0, duration: 0.2, ease: 'power1.in' }, 0.8)
     })
 
     mm.add('(max-width: 880px) and (prefers-reduced-motion: no-preference)', () => {
@@ -172,12 +174,10 @@ export default function Hero({ ready }) {
         </div>
         <i className="orb-dot" />
       </div>
+      {/* the signature line the orb collapses into (dive only) */}
+      <i className="hero-line" aria-hidden="true" />
 
       <div className="hero-content" ref={contentRef}>
-        <motion.span className="hero-eyebrow" {...fade(0.1)}>
-          <Decode text="Electrical engineer" active={ready} />
-        </motion.span>
-
         <h1 className="hero-title" aria-label={NAME.join(' ')} ref={titleRef}>
           {NAME.map((word) => [
             <span className="ht-word" key={word} aria-hidden="true">
@@ -208,8 +208,8 @@ export default function Hero({ ready }) {
       {/* framing details, as on an instrument face or an editorial page */}
       <div className="hero-frame">
         <motion.div className="hero-corner hero-corner-tr" {...fade(0.9)}>
-          <span>Nürnberg, DE</span>
-          <span className="hero-corner-dim">{time} local</span>
+          <span className="hero-corner-role"><Decode text="Electrical engineer" active={ready} /></span>
+          <span className="hero-corner-dim">Nürnberg, DE · {time} local</span>
         </motion.div>
         <motion.div className="hero-corner hero-corner-br" {...fade(1.05)}>
           <i className="status-dot" aria-hidden="true" />

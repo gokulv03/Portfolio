@@ -40,9 +40,12 @@ export default function SignalOrb() {
     ro.observe(canvas)
 
     const SIG = '#e03a4c'
+    // the trace runs in the upper part of the orb, clear of the name below it
+    const MID = 0.33
     const marks = () => {
       ctx.clearRect(0, 0, w, h)
       const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2
+      const ay = h * MID // the signal's axis, in the upper part of the orb
       ctx.lineWidth = 1
       ctx.strokeStyle = 'rgba(240, 236, 232, 0.06)'
       ctx.beginPath()
@@ -52,10 +55,10 @@ export default function SignalOrb() {
       ctx.stroke()
       ctx.strokeStyle = 'rgba(240, 236, 232, 0.09)'
       ctx.beginPath()
-      ctx.moveTo(0, cy); ctx.lineTo(w, cy)
+      ctx.moveTo(0, ay); ctx.lineTo(w, ay)
       for (let x = cx % 24; x < w; x += 24) {
         const t = Math.round((x - cx) / 24) % 5 === 0 ? 7 : 3
-        ctx.moveTo(x, cy - t); ctx.lineTo(x, cy + t)
+        ctx.moveTo(x, ay - t); ctx.lineTo(x, ay + t)
       }
       ctx.stroke()
     }
@@ -67,7 +70,7 @@ export default function SignalOrb() {
         + 0.05 * Math.sin(nx * Math.PI * 46 + t * 5)) * env
     }
     const trace = (c, t) => {
-      const midY = h / 2, amp = h * 0.15
+      const midY = h * MID, amp = h * 0.115
       const path = () => {
         c.beginPath()
         for (let x = 0; x <= w; x += 2) {

@@ -56,64 +56,6 @@ body {
   overflow-anchor: none;
 }
 
-/* ── Fixed measurement grid behind everything ── */
-.grid-bg {
-  position: fixed;
-  top: 0; left: 0; right: 0;
-  height: 135vh;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--line) 1px, transparent 1px);
-  background-size: 44px 44px, 44px 44px;
-  opacity: 0.4;
-  -webkit-mask-image: radial-gradient(120% 90% at 70% 0%, #000 20%, transparent 82%);
-          mask-image: radial-gradient(120% 90% at 70% 0%, #000 20%, transparent 82%);
-  transition: opacity 0.9s ease;
-}
-
-/* ── The world: a 3D board behind the page that scroll flies through
-      (src/three/world.js). It takes over from the flat grid once it loads. ── */
-.world {
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100lvh;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.4s ease;
-}
-.world.is-on { opacity: 1; }
-.world canvas { width: 100%; height: 100%; max-width: none; }
-/* fine film grain: gives the dark some tooth and hides banding in the glow */
-.world::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  opacity: 0.07;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-}
-/* lens falloff: the edges of the view sink into the dark */
-.world::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(115% 95% at 50% 50%, transparent 52%, rgba(6, 6, 7, 0.8) 100%);
-}
-html.has-world .grid-bg { opacity: 0; }
-
-html.has-world .contact-blob { display: none; }
-html.has-world .proj-view-frame {
-  background:
-    radial-gradient(90% 80% at 50% 100%, rgba(224, 58, 76, 0.05), transparent 70%),
-    rgba(6, 6, 7, 0.84);
-}
-
 /* ── Backdrop (Backdrop.jsx + src/lib/obsidian.js): polished obsidian, drawn
       by a shader. The gradient below only shows until the shader is up, or
       if WebGL is unavailable. ── */
@@ -409,9 +351,9 @@ html.is-personal .backdrop { display: none; }
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: calc(72px + 1rem) clamp(1.25rem, 5vw, 3rem) 5.5rem;
+  padding: calc(72px + 1rem) clamp(1.25rem, 5vw, 3rem) clamp(4.6rem, 11vh, 7rem);
   overflow-x: clip;
 }
 .hero-content {
@@ -510,8 +452,8 @@ html.is-personal .backdrop { display: none; }
 /* the orb */
 .orb-stage {
   position: absolute;
-  left: 50%; top: 50%;
-  width: min(66vh, 54vw, 640px);
+  left: 50%; top: 40%;
+  width: min(60vh, 50vw, 620px);
   aspect-ratio: 1;
   translate: -50% -50%;
   z-index: 0;
@@ -544,6 +486,18 @@ html.is-personal .backdrop { display: none; }
   animation: rim-drift 52s linear infinite;
 }
 @keyframes rim-drift { to { rotate: 360deg; } }
+/* the signature line the orb's last point stretches into (Hero.jsx dive) */
+.hero-line {
+  position: absolute;
+  left: 0; right: 0; top: 40%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(224, 58, 76, 0.5) 18%, var(--sig-br) 50%, rgba(224, 58, 76, 0.5) 82%, transparent);
+  box-shadow: 0 0 14px 1px var(--sig-dim);
+  transform-origin: 50% 50%;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 /* the glowing point the orb collapses into during the dive */
 .orb-dot {
   position: absolute;
@@ -571,6 +525,7 @@ html.is-personal .backdrop { display: none; }
   text-decoration: none;
 }
 .hero-corner-dim { color: var(--t3); }
+.hero-corner-role { color: var(--sig); }
 .hero-corner-tr { top: clamp(1.1rem, 3vw, 1.7rem); right: clamp(1.25rem, 4vw, 2.6rem); flex-direction: column; align-items: flex-end; gap: 0.35rem; }
 .hero-corner-br { bottom: clamp(1.4rem, 4vh, 2.4rem); right: clamp(1.25rem, 4vw, 2.6rem); }
 .hero-corner-bl { bottom: clamp(1.4rem, 4vh, 2.4rem); left: clamp(1.25rem, 4vw, 3rem); transition: color 0.3s; }
@@ -1254,16 +1209,6 @@ html.is-booting { overflow: hidden; }
   min-height: 100svh;
   justify-content: center;
 }
-.contact-blob {
-  position: absolute;
-  bottom: -30%; left: 0; right: 0;
-  margin: 0 auto;
-  width: min(720px, 96vw);
-  height: min(460px, 60vw);
-  background: radial-gradient(circle at 50% 100%, rgba(224, 58, 76, 0.16), transparent 62%);
-  z-index: -1;
-  pointer-events: none;
-}
 .contact-content {
   position: relative;
   z-index: 2;
@@ -1570,7 +1515,7 @@ html.is-personal body { background: #000; }
 
 /* ── Responsive ── */
 @media (max-width: 880px) {
-  .orb-stage { width: min(92vw, 520px); top: 46%; }
+  .orb-stage { width: min(88vw, 480px); top: 38%; }
   .about-top { grid-template-columns: 1fr; }
   .about-mini { width: min(320px, 100%); margin: 0 auto; }
 }

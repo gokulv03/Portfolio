@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MotionConfig }  from 'framer-motion'
-import gsap              from 'gsap'
 import ScrollTrigger     from 'gsap/ScrollTrigger'
 import { useLenis }       from './hooks/useLenis'
 import Preloader         from './components/Preloader.jsx'
-import World             from './components/World.jsx'
 import Backdrop          from './components/Backdrop.jsx'
 import ScrollProgress    from './components/ScrollProgress.jsx'
 import Header            from './components/Header.jsx'
@@ -80,18 +78,6 @@ export default function App() {
     return () => clearTimeout(id)
   }, [page])
 
-  // depth: the measurement grid drifts more slowly than the page (work page only)
-  useEffect(() => {
-    if (page !== 'home') return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const tween = gsap.to('.grid-bg', {
-      yPercent: -22,
-      ease: 'none',
-      scrollTrigger: { trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: true },
-    })
-    return () => { tween.scrollTrigger?.kill(); tween.kill() }
-  }, [page])
-
   return (
     <MotionConfig reducedMotion="user">
       <Preloader onDone={onBootDone} />
@@ -104,10 +90,6 @@ export default function App() {
         <>
           {/* the surface the page sits on: a dark studio backdrop */}
           <Backdrop />
-          {/* fixed measurement grid behind everything (see .grid-bg in index.css) */}
-          <div className="grid-bg" aria-hidden="true" />
-          {/* the 3D board the page flies through; replaces the flat grid when it loads */}
-          <World ready={ready} />
           <main>
             <Hero ready={ready} />
             <Marquee />

@@ -56,10 +56,6 @@ export default function Contact() {
           scale: 0.88, y: 90, transformOrigin: '50% 100%', ease: 'none',
           scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 30%', scrub: 1 },
         })
-        gsap.from(el.querySelector('.contact-blob'), {
-          scaleY: 0.3, opacity: 0, transformOrigin: '50% 100%', ease: 'none',
-          scrollTrigger: { trigger: el, start: 'top 80%', end: 'bottom bottom', scrub: 1 },
-        })
       }
       gsap.from(el.querySelector('.contact-lede'), {
         opacity: 0, y: 30, ease: 'power2.out',
@@ -88,7 +84,6 @@ export default function Contact() {
 
   return (
     <section className="contact" id="contact" ref={sectionRef}>
-      <div className="contact-blob" />
 
       <div className="contact-content">
         {/* the page ends here, so the reveal has to finish before the last pixel */}
