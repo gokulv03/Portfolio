@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
-import SignalOrb from './SignalOrb.jsx'
+import Orb from './Orb.jsx'
 import Decode from './Decode.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -80,6 +80,64 @@ export default function Hero({ ready }) {
     })
 
     return () => mm.revert()
+  }, [])
+
+
+  // The orb answers the pointer: its rim light turns to face the cursor and
+  // brightens as it nears, and the signal swells under it. With no mouse
+  // nearby the rim drifts slowly round on its own.
+  const probe = useRef({ x: 0.5, near: 0 })
+  const rimRef = useRef(null)
+  const pointer = useRef(null)
+  useEffect(() => {
+    const hero = heroRef.current
+    const rim = rimRef.current
+    const orb = orbRef.current
+    if (!hero || !rim || !orb) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    rim.classList.add('is-driven')
+    const base = Math.atan2(-13, -18) // the rim's lit edge sits upper left
+    let angle = 0, near = 0, x = 0.5, raf = 0, last = performance.now(), visible = true
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting })
+    io.observe(hero)
+    const onMove = (e) => { if (e.pointerType === 'mouse') pointer.current = { x: e.clientX, y: e.clientY } }
+    const onLeave = () => { pointer.current = null }
+    hero.addEventListener('pointermove', onMove)
+    hero.addEventListener('pointerleave', onLeave)
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick)
+      const dt = Math.min((now - last) / 1000, 0.05)
+      last = now
+      if (!visible) return
+      const r = orb.getBoundingClientRect()
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = r.width / 2
+      let target = angle + dt * ((Math.PI * 2) / 52), nearT = 0, xT = x
+      const p = pointer.current
+      if (p && rad > 0) {
+        const dx = p.x - cx, dy = p.y - cy
+        target = Math.atan2(dy, dx) - base
+        nearT = Math.min(1, Math.max(0, 1.5 - Math.hypot(dx, dy) / rad))
+        xT = Math.min(1, Math.max(0, (p.x - r.left) / r.width))
+      }
+      // turn by the shortest way round
+      let d = target - angle
+      d = Math.atan2(Math.sin(d), Math.cos(d))
+      angle += d * (1 - Math.exp(-dt * (p ? 4 : 1)))
+      near += (nearT - near) * (1 - Math.exp(-dt * 3))
+      x += (xT - x) * (1 - Math.exp(-dt * 5))
+      probe.current.near = near
+      probe.current.x = x
+      rim.style.rotate = `${angle.toFixed(4)}rad`
+      rim.style.filter = `brightness(${(1 + 0.7 * near).toFixed(3)})`
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+      hero.removeEventListener('pointermove', onMove)
+      hero.removeEventListener('pointerleave', onLeave)
+      rim.classList.remove('is-driven')
+    }
   }, [])
 
   // The name: crisp solid lettering (the browser draws it, so it stays sharp
@@ -161,14 +219,14 @@ export default function Hero({ ready }) {
       <div className="orb-stage" ref={orbRef} aria-hidden="true">
         <div className="orb-shrink">
           <motion.div className="orb-tilt" style={{ rotateX, rotateY }}>
+            {/* grows out of the point the boot ends on (Preloader.jsx) */}
             <motion.div
-              className="orb"
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.92 }}
-              transition={{ duration: 2, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="orb-grow"
+              initial={{ opacity: 0, scale: 0.02 }}
+              animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.02 }}
+              transition={{ scale: { duration: 1.8, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.3 } }}
             >
-              <SignalOrb />
-              <i className="orb-rim" />
+              <Orb probe={probe} rimRef={rimRef} />
             </motion.div>
           </motion.div>
         </div>

@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 
 /**
- * Preloader — a short instrument boot. The count runs while the web fonts
- * load, then the panel lifts away and the hero plays its entrance. Skipped
- * entirely under prefers-reduced-motion.
+ * Preloader — the hero's scroll dive played in reverse. On black, a single
+ * crimson point appears where the orb will be, stretches into the signature
+ * line, and pulls back into the point while the web fonts finish loading.
+ * Then the black falls away and the orb grows out of that point (Hero.jsx).
+ * Skipped entirely under prefers-reduced-motion.
  */
 export default function Preloader({ onDone }) {
   const rootRef = useRef(null)
-  const countRef = useRef(null)
-  const barRef = useRef(null)
   const [gone, setGone] = useState(false)
 
   useEffect(() => {
@@ -24,31 +24,30 @@ export default function Preloader({ onDone }) {
       document.fonts?.ready ?? Promise.resolve(),
       new Promise((resolve) => setTimeout(resolve, 2200)),
     ])
-    const counter = { v: 0 }
+    const root = rootRef.current
+    const point = root.querySelector('.boot-point')
+    const line = root.querySelector('.boot-line')
+    const black = root.querySelector('.boot-black')
 
     const ctx = gsap.context(() => {
-      gsap.to(counter, {
-        v: 100,
-        duration: 1.15,
-        ease: 'power2.inOut',
-        onUpdate() {
-          if (countRef.current) countRef.current.textContent = String(Math.round(counter.v)).padStart(3, '0')
-          if (barRef.current) barRef.current.style.transform = `scaleX(${counter.v / 100})`
-        },
-        onComplete() {
+      gsap.timeline()
+        .fromTo(point, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'power2.out' }, 0.15)
+        .fromTo(line, { autoAlpha: 0, scaleX: 0 }, { autoAlpha: 1, scaleX: 1, duration: 0.75, ease: 'power3.inOut' }, 0.45)
+        .to({}, { duration: 0.2 })
+        .add(() => {
           fonts.then(() => {
             if (cancelled) return
-            onDone()
-            gsap.to(rootRef.current, {
-              yPercent: -100,
-              duration: 0.85,
-              ease: 'power4.inOut',
-              onComplete: () => setGone(true),
-            })
+            gsap.timeline({ onComplete: () => setGone(true) })
+              // the line pulls back into the point
+              .to(line, { scaleX: 0, duration: 0.5, ease: 'power3.in' })
+              .to(line, { autoAlpha: 0, duration: 0.1 })
+              // the black falls away and the orb grows out of the point
+              .add(() => onDone(), '-=0.05')
+              .to(black, { autoAlpha: 0, duration: 0.7, ease: 'power2.inOut' }, '<')
+              .to(point, { scale: 2.2, autoAlpha: 0, duration: 0.7, ease: 'power2.out' }, '<')
           })
-        },
-      })
-    })
+        })
+    }, root)
 
     return () => { cancelled = true; ctx.revert() }
   }, [onDone])
@@ -57,13 +56,9 @@ export default function Preloader({ onDone }) {
 
   return (
     <div className="boot" ref={rootRef} aria-hidden="true">
-      <div className="boot-inner">
-        <div className="boot-row">
-          <span className="boot-brand">GV</span>
-          <span className="boot-count" ref={countRef}>000</span>
-        </div>
-        <div className="boot-bar"><i ref={barRef} /></div>
-      </div>
+      <i className="boot-black" />
+      <i className="boot-line" />
+      <i className="boot-point" />
     </div>
   )
 }

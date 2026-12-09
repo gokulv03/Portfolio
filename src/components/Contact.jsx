@@ -4,6 +4,7 @@ import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
 import SigLine from './SigLine.jsx'
 import Decode from './Decode.jsx'
+import Orb from './Orb.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -52,6 +53,17 @@ export default function Contact() {
     const ctx = gsap.context(() => {
       // closing shot: the whole block rises and settles into place
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        // the hero's dive in reverse: a line draws out, then the orb opens
+        // from its centre as the line fades
+        const grow = el.querySelector('.contact-orb-grow')
+        const line = el.querySelector('.contact-orb-line')
+        gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: { trigger: el, start: 'top 92%', end: 'top 12%', scrub: 1 },
+        })
+          .fromTo(line, { autoAlpha: 0, scaleX: 0 }, { autoAlpha: 1, scaleX: 1, duration: 0.35, ease: 'power2.out' }, 0)
+          .fromTo(grow, { autoAlpha: 0, scale: 0.02 }, { autoAlpha: 1, scale: 1, duration: 0.6, ease: 'power3.out' }, 0.3)
+          .to(line, { autoAlpha: 0, duration: 0.3 }, 0.55)
         gsap.from(el.querySelector('.contact-content'), {
           scale: 0.88, y: 90, transformOrigin: '50% 100%', ease: 'none',
           scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 30%', scrub: 1 },
@@ -84,6 +96,11 @@ export default function Contact() {
 
   return (
     <section className="contact" id="contact" ref={sectionRef}>
+      {/* the bookend: the signature line returns and opens into the orb */}
+      <div className="contact-orb" aria-hidden="true">
+        <div className="contact-orb-grow"><Orb /></div>
+        <i className="contact-orb-line" />
+      </div>
 
       <div className="contact-content">
         {/* the page ends here, so the reveal has to finish before the last pixel */}

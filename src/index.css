@@ -415,7 +415,7 @@ html.is-personal .backdrop { display: none; }
 .ht-char { display: inline-block; transform: translateY(118%); }
 .hero.is-ready .ht-char {
   animation: ht-rise 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  animation-delay: calc(var(--i) * 34ms + 140ms);
+  animation-delay: calc(var(--i) * 34ms + 420ms);
 }
 @keyframes ht-rise { to { transform: translateY(0); } }
 
@@ -460,7 +460,7 @@ html.is-personal .backdrop { display: none; }
   pointer-events: none;
   perspective: 1400px;
 }
-.orb-shrink, .orb-tilt { position: absolute; inset: 0; }
+.orb-shrink, .orb-tilt, .orb-grow { position: absolute; inset: 0; }
 .orb-tilt { will-change: transform; }
 .orb {
   position: absolute;
@@ -485,6 +485,8 @@ html.is-personal .backdrop { display: none; }
     inset -30px -40px 80px -50px rgba(0, 0, 0, 0.9);
   animation: rim-drift 52s linear infinite;
 }
+/* in the hero the rim is aimed by script (it faces the pointer) */
+.orb-rim.is-driven { animation: none; will-change: rotate, filter; }
 @keyframes rim-drift { to { rotate: 360deg; } }
 /* the signature line the orb's last point stretches into (Hero.jsx dive) */
 .hero-line {
@@ -585,35 +587,36 @@ html.is-personal .backdrop { display: none; }
 .scope-corner.bl { bottom: 6px; left: 6px; border-bottom-width: 1px; border-left-width: 1px; }
 .scope-corner.br { bottom: 6px; right: 6px; border-bottom-width: 1px; border-right-width: 1px; }
 
-/* ── Boot panel ── */
+/* ── Boot (Preloader.jsx): the dive in reverse. A crimson point where the orb
+      will be, stretching into the signature line and back ── */
 html.is-booting { overflow: hidden; }
-.boot {
-  position: fixed;
-  inset: 0;
-  z-index: 9000;
-  background: var(--bg);
-  display: grid;
-  place-items: center;
-}
-.boot-inner { width: min(300px, 68vw); display: flex; flex-direction: column; gap: 0.8rem; }
-.boot-row {
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.2em;
-  color: var(--t2);
-}
-.boot-brand::before { content: '['; color: var(--sig); margin-right: 2px; }
-.boot-brand::after  { content: ']'; color: var(--sig); margin-left: 2px; }
-.boot-count { color: var(--sig); font-variant-numeric: tabular-nums; }
-.boot-bar { position: relative; height: 1px; background: var(--line); }
-.boot-bar i {
+.boot { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }
+.boot-black { position: absolute; inset: 0; background: var(--bg); }
+.boot-line {
   position: absolute;
-  inset: 0;
-  background: var(--sig);
-  transform-origin: left center;
-  transform: scaleX(0);
+  left: 0; right: 0; top: 40%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(224, 58, 76, 0.5) 18%, var(--sig-br) 50%, rgba(224, 58, 76, 0.5) 82%, transparent);
+  box-shadow: 0 0 14px 1px var(--sig-dim);
+  opacity: 0;
+  visibility: hidden;
+}
+.boot-point {
+  position: absolute;
+  left: 50%; top: 40%;
+  width: 46px; height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 196, 202, 0.95) 14%, rgba(224, 58, 76, 0.45) 34%, transparent 70%);
+  opacity: 0;
+  visibility: hidden;
+}
+@media (min-width: 721px) {
+  /* the hero is centred in the space beside the nav rail */
+  .boot-point { left: calc(50% + var(--rail) / 2); }
+}
+@media (max-width: 880px) {
+  .boot-line, .boot-point { top: 38%; }
 }
 
 /* ── Marquee — the working stack, driven by scroll momentum ── */
@@ -1209,6 +1212,31 @@ html.is-booting { overflow: hidden; }
   min-height: 100svh;
   justify-content: center;
 }
+/* the bookend orb (Contact.jsx), behind the closing title */
+.contact-orb {
+  position: absolute;
+  left: 50%; top: clamp(4rem, 13vh, 8rem);
+  width: min(52vh, 44vw, 460px);
+  aspect-ratio: 1;
+  translate: -50% -14%;
+  z-index: 0;
+  pointer-events: none;
+}
+.contact-orb-grow { position: absolute; inset: 0; }
+.contact-orb .orb-signal { opacity: 0.4; }
+.contact-orb-line {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 100vw;
+  height: 1px;
+  translate: -50% 0;
+  background: linear-gradient(90deg, transparent, rgba(224, 58, 76, 0.5) 18%, var(--sig-br) 50%, rgba(224, 58, 76, 0.5) 82%, transparent);
+  box-shadow: 0 0 14px 1px var(--sig-dim);
+  opacity: 0;
+  visibility: hidden;
+}
+@media (max-width: 880px) { .contact-orb { width: min(80vw, 380px); } }
+@media (prefers-reduced-motion: reduce) { .contact-orb-line { display: none; } }
 .contact-content {
   position: relative;
   z-index: 2;

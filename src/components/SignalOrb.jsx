@@ -1,17 +1,18 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * SignalOrb — the live signal on the face of the hero orb: a crimson trace
- * drawn like phosphor (a soft halo, a bright body and a hot core) on its own
- * layer that fades instead of being wiped, so it leaves a short afterglow.
- * Behind it, faint instrument marks: the centre axis with ticks and two thin
+ * SignalOrb — the live signal on the face of an orb: a crimson trace drawn
+ * like phosphor (a soft halo, a bright body and a hot core) on its own layer
+ * that fades instead of being wiped, so it leaves a short afterglow. Behind
+ * it, faint instrument marks: the signal's axis with ticks and two thin
  * rings. The orb's round edge comes from its container (overflow hidden).
  *
- * A composed signal: carrier, harmonic and a slow envelope, with a little
- * jitter, so it reads as a captured waveform. Stops drawing whenever the orb
+ * A composed signal (carrier, harmonic and a slow envelope, with a little
+ * jitter), so it reads as a captured waveform. Given a `probe` ref
+ * ({ x, near }), it swells under the pointer. Stops drawing whenever the orb
  * is off screen or faded out; one still frame under reduced motion.
  */
-export default function SignalOrb() {
+export default function SignalOrb({ probe }) {
   const canvasRef = useRef(null)
 
   useEffect(() => {
@@ -65,7 +66,10 @@ export default function SignalOrb() {
 
     const sample = (x, t) => {
       const nx = x / w
-      const env = 0.62 + 0.24 * Math.sin(nx * Math.PI - t * 0.6)
+      // near the pointer the signal swells, as if it were being probed
+      const pr = probe?.current
+      const swell = pr && pr.near > 0.01 ? 1 + 0.95 * pr.near * Math.exp(-((nx - pr.x) ** 2) / 0.035) : 1
+      const env = (0.62 + 0.24 * Math.sin(nx * Math.PI - t * 0.6)) * swell
       return (Math.sin(nx * Math.PI * 6 - t * 2.1) + 0.34 * Math.sin(nx * Math.PI * 15 - t * 3.1)
         + 0.05 * Math.sin(nx * Math.PI * 46 + t * 5)) * env
     }
