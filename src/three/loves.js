@@ -1,7 +1,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, BoxGeometry, CylinderGeometry,
   SphereGeometry, TorusGeometry, Vector2, Vector3, Color, WebGLRenderTarget, HalfFloatType,
-  CatmullRomCurve3,
+  CatmullRomCurve3, BufferGeometry, BufferAttribute, ShaderMaterial, Points, AdditiveBlending,
 } from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
@@ -9,7 +9,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
 import { carAt, leaderAt, MONZA, CORNERS, SECTORS, SPEED_TRAP } from '../lib/race.js'
-import { SHOTS, FIELD, chaseAt, RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
+import { RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
 import { HOME, PLACES, tripAt } from '../lib/travel.js'
 import { COAST } from '../lib/coast.js'
 
@@ -23,107 +23,245 @@ import { COAST } from '../lib/coast.js'
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1)
 const lerp = (a, b, t) => a + (b - a) * t
 
-/* ── Cricket: an imagined chase drawn as a wagon wheel. The ground from
-      above (rope, 30-yard circle, pitch); each shot flies from the bat and
-      stays drawn as a spoke: fours along the grass in red, sixes over the
-      rope in gold, the rest in white. Field positions are labelled by the
-      page from the points in `markers`. ── */
-function buildCricket(k, C) {
-  const g = new Group()
-  const dim = k.line(COOL, 0.26)
-  const cool = k.line(COOL, 0.6)
-  const RX = 2.35, RZ = 1.85
-  const B = new Vector3(0, 0.02, 0.32) // the batter, at the near end
+/* ── Cricket, as a drone show: a fleet of lights lifts off a launch grid,
+      hangs in the sky like stars, then flies into formation after
+      formation: a spinning ball with its seam, bat and stumps, a crown for
+      the king, and a giant 18. Each drone flies its own curved path with a
+      staggered start, the way real shows re-form. ── */
+const SHOW = [
+  { at: 0.04, to: 0.16 }, // lift off into the sky
+  { at: 0.19, to: 0.33 }, // the ball
+  { at: 0.4, to: 0.54 }, // bat and stumps
+  { at: 0.6, to: 0.72 }, // the crown
+  { at: 0.78, to: 0.9 }, // 18
+]
 
-  // boundary rope, and the 30-yard circle as dashes
-  const ring = (rx, rz, n, dash) => {
+// fill a shape drawn on a 2D canvas with evenly spaced drones; the canvas's
+// red and green channels pick each drone's colour
+function sampleShape(draw, n, { w = 4.6, y0 = 0.1 } = {}) {
+  const W = 360, H = 260
+  const cv = document.createElement('canvas')
+  cv.width = W; cv.height = H
+  const cx = cv.getContext('2d', { willReadFrequently: true })
+  draw(cx, W, H)
+  const img = cx.getImageData(0, 0, W, H).data
+  const inside = (x, y) => img[(y * W + x) * 4 + 3] > 100
+  let lo = 1, hi = 40, pts = []
+  const grid = (step) => {
     const out = []
-    for (let i = 0; i < n; i++) {
-      if (dash && i % 2) continue
-      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2
-      out.push(Math.cos(a0) * rx, 0, Math.sin(a0) * rz, Math.cos(a1) * rx, 0, Math.sin(a1) * rz)
+    for (let y = step / 2; y < H; y += step) {
+      for (let x = step / 2 + ((Math.round(y / step) % 2) * step) / 2; x < W; x += step) {
+        const xi = x | 0, yi = y | 0
+        if (inside(xi, yi)) out.push([xi, yi])
+      }
     }
     return out
   }
-  g.add(k.lines(ring(RX, RZ, 160, false), cool))
-  g.add(k.lines(ring(RX * 0.5, RZ * 0.52, 90, true), dim))
-  // the pitch and its creases
-  place(g, k.part(new BoxGeometry(0.16, 0.012, 0.78), dim), 0, 0, 0)
-  g.add(k.lines([-0.12, 0.008, 0.3, 0.12, 0.008, 0.3, -0.12, 0.008, -0.3, 0.12, 0.008, -0.3], dim))
-  const stumps = []
-  for (const z of [-0.36, 0.36]) for (const x of [-0.018, 0, 0.018]) stumps.push(x, 0, z, x, 0.09, z)
-  g.add(k.lines(stumps, k.line(C.gold, 0.8)))
-  // the batter: a small gold point at the crease
-  place(g, k.mesh(new SphereGeometry(0.035, 12, 8), k.solid(C.gold, 1)), B.x, 0.05, B.z)
-
-  const dir = (a) => [Math.sin((a * Math.PI) / 180), -Math.cos((a * Math.PI) / 180)]
-  // distance from the batter to the rope along a direction (ellipse)
-  const toRope = (dx, dz) => {
-    let lo = 0, hi = 4
-    for (let i = 0; i < 24; i++) {
-      const m = (lo + hi) / 2
-      const x = B.x + dx * m, z = B.z + dz * m
-      if ((x * x) / (RX * RX) + (z * z) / (RZ * RZ) < 1) lo = m; else hi = m
-    }
-    return lo
+  for (let i = 0; i < 22; i++) {
+    const m = (lo + hi) / 2
+    const g = grid(m)
+    if (g.length >= n) { lo = m; pts = g } else hi = m
   }
-  // each shot's flight, as a function of u in 0..1
-  const flights = SHOTS.map((s) => {
-    const [dx, dz] = dir(s.a)
-    const rope = toRope(dx, dz)
-    const len = s.r === 6 ? rope * 1.12 : s.r === 4 ? rope * 0.99 : rope * (s.r === 2 ? 0.72 : 0.5)
-    const h = s.r === 6 ? 0.95 : 0
-    return {
-      runs: s.r,
-      at: (u, out) => out.set(B.x + dx * len * u, 0.02 + h * 4 * u * (1 - u), B.z + dz * len * u),
+  if (pts.length < n) pts = grid(lo)
+  // drop extras evenly
+  const keep = []
+  for (let i = 0; i < n; i++) keep.push(pts[Math.floor((i * pts.length) / n)] || pts[i % pts.length])
+  const s = w / W
+  return keep.map(([x, y]) => {
+    const k = (y * W + x) * 4
+    return { x: (x - W / 2) * s, y: (H / 2 - y) * s + y0, z: (Math.random() - 0.5) * 0.12, r: img[k], g: img[k + 1] }
+  })
+}
+
+function buildCricket(k, C) {
+  const g = new Group()
+  const N = window.innerWidth < 700 ? 1300 : 2100
+  // drone lights run brighter than the page's red and gold, as LEDs in a night sky do
+  const red = new Color(0xff2f45).multiplyScalar(1.25), gold = new Color(0xffc861).multiplyScalar(1.2)
+  const white = new Color(0xfff1dc), star = new Color(0xcfc6ff)
+
+  // formations: positions and colours per drone
+  const F = []
+  const set = (fn) => {
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3)
+    for (let i = 0; i < N; i++) {
+      const [x, y, z, c] = fn(i)
+      pos.set([x, y, z], i * 3)
+      col.set([c.r, c.g, c.b], i * 3)
     }
-  })
-  const colorOf = (r) => (r === 6 ? new Color(C.gold) : r === 4 ? new Color(C.acc) : new Color(0xd8d4cc))
-  const spokes = dynLines(k, g, SHOTS.length * 28)
-  const ball = place(g, k.mesh(new SphereGeometry(0.04, 12, 8), k.solid(C.acc, 1)))
-  const landed = place(g, k.mesh(new TorusGeometry(0.06, 0.006, 4, 32), k.solid(C.gold, 1)))
-  landed.rotation.x = Math.PI / 2
-  const a = new Vector3(), b = new Vector3()
+    F.push({ pos, col })
+  }
+  const rnd = (() => { let a = 7; return () => ((a = (a * 16807) % 2147483647) / 2147483647) })()
 
-  // field position labels sit just inside the rope
-  const markers = FIELD.map((f) => {
-    const [dx, dz] = dir(f.a)
-    const m = toRope(dx, dz) * 0.8
-    return new Vector3(B.x + dx * m, 0, B.z + dz * m)
+  // 0: the launch grid on the ground
+  const cols = Math.ceil(Math.sqrt(N * 2.6)), rows = Math.ceil(N / cols)
+  set((i) => {
+    const cx = i % cols, cz = Math.floor(i / cols)
+    return [(cx / (cols - 1) - 0.5) * 5.2, -1.55, (cz / Math.max(rows - 1, 1) - 0.5) * 2.0, white]
   })
+  // 1: the sky, like stars
+  set(() => [(rnd() - 0.5) * 4.6, -0.9 + rnd() * 2.7, (rnd() - 0.5) * 2.2, rnd() < 0.12 ? gold : star])
+  // 2: the ball, a sphere with a gold seam (spun in update)
+  const ga = Math.PI * (3 - Math.sqrt(5))
+  set((i) => {
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i
+    const x = Math.cos(th) * r, z = Math.sin(th) * r
+    const seam = Math.abs(z) < 0.1
+    return [x * 1.25, y * 1.25, z * 1.25, seam ? gold : red]
+  })
+  // 3: bat and stumps (red channel: bat, green: stumps, both: ball)
+  const bat = sampleShape((cx, W, H) => {
+    cx.save(); cx.translate(W * 0.36, H * 0.55); cx.rotate(-0.42)
+    cx.fillStyle = '#f00'
+    cx.beginPath(); cx.roundRect(-17, -30, 34, 150, 9); cx.fill() // blade
+    cx.fillRect(-5, -92, 10, 66) // handle
+    cx.restore()
+    cx.fillStyle = '#0f0'
+    for (const dx of [0, 22, 44]) cx.fillRect(W * 0.62 + dx, H * 0.26, 8, 170)
+    cx.fillRect(W * 0.62 - 2, H * 0.22, 24, 6); cx.fillRect(W * 0.62 + 24, H * 0.22, 24, 6)
+    cx.fillStyle = '#ff0'
+    cx.beginPath(); cx.arc(W * 0.52, H * 0.18, 11, 0, Math.PI * 2); cx.fill()
+  }, N)
+  set((i) => { const d = bat[i]; return [d.x, d.y, d.z, d.r > 128 && d.g > 128 ? red : d.r > 128 ? gold : white] })
+  // 4: a crown, gold with red jewels
+  const crown = sampleShape((cx, W, H) => {
+    cx.fillStyle = '#f00'
+    cx.beginPath()
+    const bx = W * 0.18, bw = W * 0.64, by = H * 0.78, top = H * 0.2
+    cx.moveTo(bx, by)
+    cx.lineTo(bx, H * 0.42)
+    const peaks = 5
+    for (let q = 0; q < peaks; q++) {
+      const x0 = bx + (bw * q) / (peaks - 1)
+      if (q) cx.lineTo(x0 - bw / (peaks - 1) / 2, H * 0.52)
+      cx.lineTo(x0, q === 2 ? top - 10 : q % 2 ? top + 18 : top)
+    }
+    cx.lineTo(bx + bw, by)
+    cx.closePath(); cx.fill()
+    cx.fillRect(bx - 6, by - 4, bw + 12, 26)
+    cx.fillStyle = '#ff0'
+    for (let q = 0; q < peaks; q++) {
+      cx.beginPath(); cx.arc(bx + (bw * q) / (peaks - 1), (q === 2 ? top - 10 : q % 2 ? top + 18 : top) - 2, 9, 0, Math.PI * 2); cx.fill()
+    }
+    for (const fx of [0.3, 0.5, 0.7]) { cx.beginPath(); cx.arc(bx + bw * fx, by - 30, 8, 0, Math.PI * 2); cx.fill() }
+  }, N)
+  set((i) => { const d = crown[i]; return [d.x, d.y, d.z, d.g > 128 ? red : gold] })
+  // 5: 18, red with a gold edge
+  const serif = getComputedStyle(document.documentElement).getPropertyValue('--name').trim() || 'serif'
+  const eighteen = sampleShape((cx, W, H) => {
+    cx.fillStyle = '#f00'
+    cx.font = `${H * 1.02}px ${serif}`
+    cx.textAlign = 'center'; cx.textBaseline = 'middle'
+    cx.fillText('18', W / 2, H * 0.56)
+    // the edge: anything within reach of the outside turns gold
+    const im = cx.getImageData(0, 0, W, H), d = im.data, out = new Uint8ClampedArray(d)
+    const a = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : d[(y * W + x) * 4 + 3])
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (a(x, y) < 100) continue
+      if (a(x - 5, y) < 100 || a(x + 5, y) < 100 || a(x, y - 5) < 100 || a(x, y + 5) < 100) out[(y * W + x) * 4 + 1] = 255
+    }
+    cx.putImageData(new ImageData(out, W, H), 0, 0)
+  }, N, { w: 5.2, y0: 0 })
+  set((i) => { const d = eighteen[i]; return [d.x, d.y, d.z, d.g > 128 ? gold : red] })
 
-  g.scale.setScalar(0.95)
+  // each drone's personality: start delay, flight lift, twinkle phase
+  const delay = new Float32Array(N), lift = new Float32Array(N), phase = new Float32Array(N)
+  for (let i = 0; i < N; i++) { delay[i] = rnd() * 0.45; lift[i] = 0.2 + rnd() * 0.6; phase[i] = rnd() * 6.28 }
+
+  const geo = new BufferGeometry()
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3)
+  geo.setAttribute('position', new BufferAttribute(pos, 3))
+  geo.setAttribute('color', new BufferAttribute(col, 3))
+  const mat = new ShaderMaterial({
+    uniforms: { uSize: { value: 6 * Math.min(window.devicePixelRatio || 1, 2) } },
+    vertexShader: `
+      attribute vec3 color;
+      varying vec3 vC;
+      uniform float uSize;
+      void main() {
+        vC = color;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        // drones further back are dimmer and smaller, so solid shapes read in depth
+        float fade = clamp(1.25 - (-mv.z - 7.4) * 0.35, 0.3, 1.0);
+        vC = color * fade;
+        gl_PointSize = uSize * (7.0 / -mv.z) * (0.7 + 0.3 * fade);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      varying vec3 vC;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float a = smoothstep(0.5, 0.0, d);
+        float core = smoothstep(0.22, 0.0, d);
+        gl_FragColor = vec4(vC * a + core * 0.35 * vC, a);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  })
+  const pts = new Points(geo, mat)
+  pts.frustumCulled = false
+  g.add(pts)
+
+  // a faint horizon under the show
+  g.add(k.lines([-4.2, -1.56, 1.2, 4.2, -1.56, 1.2], k.line(COOL, 0.12)))
+
+  const spinOf = (f, t) => f === 2 ? t * 0.55 : 0
+  const cA = new Vector3(), cB = new Vector3(), tmpC = new Color(), tmpD = new Color()
+  const rot = (x, y, z, a, out) => {
+    // spin about a tilted axis: turn round y, then lean 0.35 rad
+    const c = Math.cos(a), s = Math.sin(a)
+    const x1 = x * c + z * s, z1 = -x * s + z * c
+    const cl = Math.cos(0.35), sl = Math.sin(0.35)
+    return out.set(x1 * cl - y * sl, x1 * sl + y * cl, z1)
+  }
+  const target = (f, i, t, out) => {
+    const P = F[f].pos
+    if (f === 2) return rot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], spinOf(f, t), out).add(BALL_AT)
+    return out.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])
+  }
+  const BALL_AT = new Vector3(0, 0.15, 0)
+
   return {
     group: g,
-    markers,
-    view: { yaw: 0, pitch: 0, dist: 8.2, target: [0, 0, 0.05], h: 0.86, z: 0.5 },
+    view: { yaw: 0, pitch: 0, dist: 8.6, target: [0, 0.05, 0], h: 0.14, z: 1 },
     update(t, p) {
-      const { i, u } = chaseAt(p)
-      spokes.begin()
-      for (let j = 0; j <= i; j++) {
-        const f = flights[j]
-        const upto = j === i ? u : 1
-        const c = colorOf(f.runs)
-        const segs = 26
-        for (let q = 0; q < segs; q++) {
-          const u0 = q / segs, u1 = (q + 1) / segs
-          if (u0 >= upto) break
-          f.at(u0, a); f.at(Math.min(u1, upto), b)
-          const bright = j === i ? 1 : 0.55
-          spokes.seg(a.x, a.y, a.z, b.x, b.y, b.z, c, bright * (0.35 + 0.65 * u0), bright * (0.35 + 0.65 * u1))
+      // which formations we are between
+      let from = 0, to = 0, m = 0
+      for (let s = 0; s < SHOW.length; s++) {
+        if (p >= SHOW[s].at) { from = s; to = s + 1; m = clamp01((p - SHOW[s].at) / (SHOW[s].to - SHOW[s].at)) }
+      }
+      if (m >= 1) from = to
+      const lit = smooth(0, 0.035, p)
+      for (let i = 0; i < N; i++) {
+        const u = smooth(delay[i], delay[i] + 0.55, m)
+        target(from, i, t, cA)
+        if (from !== to && u > 0) {
+          target(to, i, t, cB)
+          const arc = Math.sin(u * Math.PI) * lift[i]
+          cA.lerp(cB, u)
+          cA.y += arc * 0.6
+          cA.z += arc * 0.5
         }
+        // hovering drift, as real drones never sit perfectly still
+        cA.x += Math.sin(t * 0.9 + phase[i]) * 0.008
+        cA.y += Math.cos(t * 1.1 + phase[i] * 1.3) * 0.01
+        pos[i * 3] = cA.x; pos[i * 3 + 1] = cA.y; pos[i * 3 + 2] = cA.z
+
+        const Ca = F[from].col, Cb = F[to].col
+        tmpC.setRGB(Ca[i * 3], Ca[i * 3 + 1], Ca[i * 3 + 2])
+        if (from !== to && u > 0) tmpC.lerp(tmpD.setRGB(Cb[i * 3], Cb[i * 3 + 1], Cb[i * 3 + 2]), u)
+        // the grid switches on drone by drone; a soft twinkle after that
+        const on = from === 0 && to === 0 ? 0.2 + 0.8 * clamp01(lit * 1.6 - delay[i] * 1.2) : 1
+        const tw = 0.82 + 0.18 * Math.sin(t * 2.4 + phase[i] * 3)
+        const sky = from === 1 ? lerp(0.7, 1, to === 2 ? u : 0) : 1
+        const b = on * tw * sky
+        col[i * 3] = tmpC.r * b; col[i * 3 + 1] = tmpC.g * b; col[i * 3 + 2] = tmpC.b * b
       }
-      spokes.end()
-      const live = i >= 0 && u < 1
-      ball.visible = live
-      if (live) flights[i].at(u, ball.position)
-      landed.visible = i >= 0 && u >= 1
-      if (landed.visible) {
-        flights[i].at(1, landed.position)
-        landed.position.y = 0.01
-        landed.scale.setScalar(1 + 0.3 * Math.sin(t * 4))
-      }
+      geo.attributes.position.needsUpdate = true
+      geo.attributes.color.needsUpdate = true
     },
+    dispose() { geo.dispose(); mat.dispose() },
   }
 }
 
@@ -594,6 +732,7 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
       document.removeEventListener('visibilitychange', sync)
       ro.disconnect()
       io.disconnect()
+      model.dispose?.()
       kit.dispose()
       bloom.dispose()
       composer.dispose()

@@ -1710,6 +1710,7 @@ html.is-personal body { background: #050505; }
 
 /* a chapter played by scroll: the screen holds while --p runs 0 to 1 */
 .lv-ch { position: relative; height: 210vh; }
+.lv-cricket { height: 380vh; } /* the show needs room for five formations */
 .lv-sticky {
   position: sticky;
   top: 0;
@@ -1756,8 +1757,8 @@ html.is-personal body { background: #050505; }
   text-transform: uppercase;
   color: var(--t3);
 }
-.lv-q1 { --in: clamp(0, (var(--p, 0) - 0.22) * 6, 1); }
-.lv-q2 { --in: clamp(0, (var(--p, 0) - 0.52) * 6, 1); }
+.lv-q1 { --in: clamp(0, (var(--p, 0) - 0.6) * 8, 1); }
+.lv-q2 { --in: clamp(0, (var(--p, 0) - 0.84) * 8, 1); }
 .lv-q { opacity: var(--in); transform: translateY(calc((1 - var(--in)) * 12px)); }
 
 /* field positions (cricket): names only, dim until the ball goes there */
@@ -1784,12 +1785,6 @@ html.is-personal body { background: #050505; }
 .lv-point.is-on b { background: #ffd23f; border-color: #ffd23f; box-shadow: 0 0 16px 3px rgba(255, 210, 63, 0.5); }
 
 /* the chase and set scoreboards share the timing board's look */
-.cr-board .cr-note, .cr-board .cr-bat { grid-row: 1; }
-.cr-bat { text-align: right; color: var(--sig-br); }
-.cr-need { font-size: 1.05rem; text-align: right; color: var(--t1); }
-.cr-score, .cr-boundaries { font-size: 0.82rem; text-align: right; color: var(--t2); }
-.cr-boundaries b { font-weight: 500; color: var(--t1); }
-.lv-cricket[data-won="1"] .cr-need { color: #d9a944; text-shadow: 0 0 14px rgba(217, 169, 68, 0.45); }
 .vb-score { font-size: 1.6rem; text-align: right; letter-spacing: 0.02em; transition: color 0.4s; }
 .lv-volley[data-won="1"] .vb-score { color: #ffd23f; text-shadow: 0 0 16px rgba(255, 210, 63, 0.4); }
 .lv-volley[data-won="1"] .vb-state { color: var(--sig-br); }

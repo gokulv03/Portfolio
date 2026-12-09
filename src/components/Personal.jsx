@@ -5,7 +5,7 @@ import Decode from './Decode.jsx'
 import SigLine from './SigLine.jsx'
 import LoveScene from './LoveScene.jsx'
 import { gap, lapTime, leaderAt, LAP_SECONDS, CORNERS, SECTORS } from '../lib/race.js'
-import { SHOTS, FIELD, chaseAt, fieldFor, RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
+import { RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
 import { HOME, PLACES, tripAt } from '../lib/travel.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -35,7 +35,6 @@ export default function Personal({ ready, onHome }) {
   const volleyRef = useRef(null)
   const f1Ref = useRef(null)
   const marksRef = useRef(null)
-  const crMarks = useRef(null)
   const vbMarks = useRef(null)
   const globeRef = useRef(null)
   const glMarks = useRef(null)
@@ -68,7 +67,7 @@ export default function Personal({ ready, onHome }) {
           end: 'bottom bottom',
           onUpdate: (self) => {
             el.style.setProperty('--p', self.progress.toFixed(4))
-            if (el.dataset.scene === 'cricket') chase(el, self.progress)
+            if (el.dataset.scene === 'cricket') cricketRef.current?.setProgress(self.progress)
             if (el.dataset.scene === 'volley') rally(el, self.progress)
             if (el.dataset.scene === 'globe') trip(el, self.progress)
             if (el.dataset.scene === 'f1') race(el, self.progress)
@@ -80,7 +79,6 @@ export default function Personal({ ready, onHome }) {
 
     // the scoreboards start from their first frame
     root.querySelectorAll('.lv-ch').forEach((el) => {
-      if (el.dataset.scene === 'cricket') chase(el, 0)
       if (el.dataset.scene === 'volley') rally(el, 0)
       if (el.dataset.scene === 'globe') trip(el, 0)
     })
@@ -131,24 +129,8 @@ export default function Personal({ ready, onHome }) {
     })
   }
   const placeMarks = placer(marksRef)
-  const placeCricket = placer(crMarks)
   const placeVolley = placer(vbMarks)
   const placeGlobe = placer(glMarks)
-
-  // the chase: scoreboard, and the field position the ball is going to
-  const chase = (el, p) => {
-    cricketRef.current?.setProgress(p)
-    const c = chaseAt(p)
-    el.querySelector('.cr-need').textContent = c.won ? 'Won' : `${c.need} off ${c.left}`
-    el.querySelector('.cr-score').textContent = `${c.runs}`
-    el.querySelector('.cr-4s').textContent = c.fours
-    el.querySelector('.cr-6s').textContent = c.sixes
-    el.querySelector('.cr-note').textContent = c.won ? `${c.left} balls to spare` : 'An imagined chase'
-    el.dataset.won = c.won ? '1' : ''
-    const on = c.i >= 0 ? fieldFor(SHOTS[c.i].a) : -1
-    const marks = crMarks.current?.children
-    if (marks) FIELD.forEach((f, i) => marks[i].classList.toggle('is-on', i === on))
-  }
 
   // the rally: which touch is being played, and the set score
   const rally = (el, p) => {
@@ -197,7 +179,7 @@ export default function Personal({ ready, onHome }) {
         <span className="pj-hint">Scroll</span>
       </header>
 
-      {/* Cricket: RCB, Kohli, 18 — an imagined chase as a wagon wheel */}
+      {/* Cricket: RCB, Kohli, 18 — a drone show */}
       <section className="lv-ch lv-cricket" data-acc="rcb" data-scene="cricket">
         <div className="lv-sticky">
           <div className="lv-scene lv-stage">
@@ -206,12 +188,8 @@ export default function Personal({ ready, onHome }) {
               kind="cricket"
               colors={CRICKET}
               className="lv-fill"
-              label="A chase drawn as a wagon wheel: every shot from the bat to where it went"
-              onMarkers={placeCricket}
+              label="A drone show of lights forming a cricket ball, a bat and stumps, a crown, and the number 18"
             />
-            <div className="lv-marks" ref={crMarks} aria-hidden="true">
-              {FIELD.map((f) => <span className="lv-mark lv-pin lv-field" key={f.name}><em>{f.name}</em></span>)}
-            </div>
           </div>
           <div className="lv-copy">
             <span className="lv-tag">Cricket</span>
@@ -230,13 +208,6 @@ export default function Personal({ ready, onHome }) {
                 <cite>Nasser Hussain</cite>
               </blockquote>
             </div>
-          </div>
-          <div className="lv-board cr-board" aria-hidden="true">
-            <span className="lv-label cr-note">An imagined chase</span>
-            <span className="lv-label cr-bat">18 batting</span>
-            <span className="lv-label">Need</span><span className="cr-need">37 off 18</span>
-            <span className="lv-label">Runs</span><span className="cr-score">0</span>
-            <span className="lv-label">4s · 6s</span><span className="cr-boundaries"><b className="cr-4s">0</b> · <b className="cr-6s">0</b></span>
           </div>
         </div>
       </section>
