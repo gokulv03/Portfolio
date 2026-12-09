@@ -53,7 +53,8 @@ export default function Hero({ ready }) {
         },
       })
         .to(content, { xPercent: -10, autoAlpha: 0, duration: 0.26, ease: 'power1.in' }, 0)
-        .to(screen, { scaleY: 0.008, filter: 'brightness(2.4)', duration: 0.24, ease: 'power3.in' }, 0.06)
+        // explicit start: tweening from 'none' reads as brightness(0), which blacked the screen out
+        .fromTo(screen, { scaleY: 1, filter: 'brightness(1)' }, { scaleY: 0.008, filter: 'brightness(2.4)', duration: 0.24, ease: 'power3.in', immediateRender: false }, 0.06)
         .to(screen, { scaleX: 0.004, duration: 0.12, ease: 'power3.in' }, 0.3)
         .fromTo(dot, { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.05, ease: 'power2.out' }, 0.38)
         .to(screen, { autoAlpha: 0, duration: 0.03 }, 0.41)
