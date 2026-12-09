@@ -28,9 +28,6 @@ const ACCENTS = {
 const F1 = { acc: 0xe8251b, alt: 0xffcf1f }
 const VOLLEY = { acc: 0x3f7bff, ball: 0xffd23f }
 const GLOBE = { acc: 0xab8aee, home: 0xffcf8a, land: 0xb3a6d6 }
-const BIRYANI = { pot: 0xc9a27a, saffron: 0xff8a1a, ember: 0xff4a1a, dough: 0xf1dcb8 }
-// the four steps of a dum biryani, and where each starts in the chapter
-const STEPS = [['Layer', 0], ['Seal', 0.4], ['Dum', 0.52], ['Open', 0.78]]
 
 export default function Personal({ ready, onHome }) {
   const rootRef = useRef(null)
@@ -39,7 +36,6 @@ export default function Personal({ ready, onHome }) {
   const marksRef = useRef(null)
   const vbMarks = useRef(null)
   const globeRef = useRef(null)
-  const biryaniRef = useRef(null)
   const glMarks = useRef(null)
 
   useEffect(() => {
@@ -72,7 +68,6 @@ export default function Personal({ ready, onHome }) {
             el.style.setProperty('--p', self.progress.toFixed(4))
             if (el.dataset.scene === 'volley') rally(el, self.progress)
             if (el.dataset.scene === 'globe') trip(el, self.progress)
-            if (el.dataset.scene === 'biryani') cook(el, self.progress)
             if (el.dataset.scene === 'f1') race(el, self.progress)
           },
         })
@@ -84,7 +79,6 @@ export default function Personal({ ready, onHome }) {
     root.querySelectorAll('.lv-ch').forEach((el) => {
       if (el.dataset.scene === 'volley') rally(el, 0)
       if (el.dataset.scene === 'globe') trip(el, 0)
-      if (el.dataset.scene === 'biryani') cook(el, 0)
     })
     ScrollTrigger.refresh()
     return () => {
@@ -166,17 +160,6 @@ export default function Personal({ ready, onHome }) {
       // only the latest landing is named; the list in the copy keeps the rest
       m.classList.toggle('is-past', n < reached)
       m.classList.toggle('is-on', n === reached - 1)
-    })
-  }
-
-  // the biryani: the step being cooked lights up
-  const cook = (el, p) => {
-    biryaniRef.current?.setProgress(p)
-    let now = 0
-    STEPS.forEach(([, at], i) => { if (p >= at) now = i })
-    el.querySelectorAll('.by-steps li').forEach((li, i) => {
-      li.classList.toggle('is-on', i === now)
-      li.classList.toggle('is-past', i < now)
     })
   }
 
@@ -341,29 +324,15 @@ export default function Personal({ ready, onHome }) {
         </div>
       </section>
 
-      {/* Biryani: comfort food, cooked dum */}
-      <section className="lv-ch lv-biryani" data-acc="saffron" data-scene="biryani">
-        <div className="lv-sticky">
-          <div className="lv-scene lv-stage">
-            <LoveScene
-              ref={biryaniRef}
-              kind="biryani"
-              colors={BIRYANI}
-              className="lv-fill"
-              label="A biryani cooked dum: layered in a handi, sealed, slow-cooked over embers, then opened in a rush of steam"
-            />
-          </div>
-          <div className="lv-copy">
-            <span className="lv-tag">Food</span>
-            <h2 className="lv-title">Comfort, in <em>layers</em></h2>
-            <p className="lv-text">
-              I love Indian food, and nothing comes close to biryani. It is my all-time
-              favourite and my comfort food: whatever kind of day it was, a plate of it fixes it.
-            </p>
-            <ol className="by-steps">
-              {STEPS.map(([name]) => <li key={name}>{name}</li>)}
-            </ol>
-          </div>
+      {/* Biryani: comfort food */}
+      <section className="lv-people lv-biryani" data-acc="saffron">
+        <div className="lv-copy">
+          <span className="lv-tag">Food</span>
+          <h2 className="lv-title">Comfort, in <em>layers</em></h2>
+          <p className="lv-text">
+            I love Indian food, and nothing comes close to biryani. It is my all-time
+            favourite and my comfort food: whatever kind of day it was, a plate of it fixes it.
+          </p>
         </div>
       </section>
 

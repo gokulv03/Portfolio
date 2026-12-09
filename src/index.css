@@ -1824,41 +1824,6 @@ html.is-personal body { background: #050505; }
 .gl-to { font-size: 1.05rem; text-align: right; color: var(--t1); }
 .gl-km { font-size: 0.82rem; text-align: right; color: var(--t2); }
 
-/* biryani: the four steps of a dum, lit as they happen */
-.by-steps {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  margin: 1.8rem 0 0;
-  padding: 0;
-  counter-reset: step;
-}
-.by-steps li {
-  counter-increment: step;
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--t3);
-  transition: color 0.4s, text-shadow 0.4s;
-}
-.by-steps li::before {
-  content: '0' counter(step) ' ';
-  opacity: 0.6;
-}
-.by-steps li:not(:last-child)::after {
-  content: '';
-  display: inline-block;
-  width: 2.2rem;
-  height: 1px;
-  margin: 0 0.9rem;
-  vertical-align: middle;
-  background: color-mix(in srgb, var(--sig) 30%, transparent);
-}
-.by-steps li.is-past { color: var(--t2); }
-.by-steps li.is-on { color: var(--sig-br); text-shadow: 0 0 14px color-mix(in srgb, var(--sig) 70%, transparent); }
-
 /* Formula 1 at Monza: the track with its corners labelled, a timing board,
    and the drivers' numbers; the leader's number fills */
 .lv-stage { right: -2vw; }
@@ -2060,11 +2025,4 @@ img, video, canvas { max-width: 100%; display: block; }
 @media (max-width: 880px) {
   .gl-list { gap: 0.3rem; margin-top: 0.9rem; }
   .gl-list li { padding: 0.24rem 0.5rem; font-size: 0.56rem; letter-spacing: 0.1em; }
-}
-
-/* biryani steps on phones: shorter connectors keep them on one line */
-@media (max-width: 880px) {
-  .by-steps { margin-top: 1.1rem; }
-  .by-steps li { font-size: 0.58rem; letter-spacing: 0.12em; white-space: nowrap; }
-  .by-steps li:not(:last-child)::after { width: 0.9rem; margin: 0 0.45rem; }
 }
