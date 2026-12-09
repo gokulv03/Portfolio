@@ -400,7 +400,9 @@ html.is-personal .backdrop { display: none; }
   padding: clamp(4.5rem, 12vh, 8rem) clamp(1.25rem, 5vw, 3rem) 2rem;
 }
 
-/* ── Hero — split / asymmetric ── */
+/* ── Hero: one centred composition. A dark orb lit by a crimson rim, the
+      live signal across its face, and the name set across it at full
+      editorial scale (Hero.jsx, SignalOrb.jsx) ── */
 .hero {
   position: relative;
   z-index: 1;
@@ -408,75 +410,80 @@ html.is-personal .backdrop { display: none; }
   min-height: 100svh;
   display: flex;
   align-items: center;
-  padding: calc(72px + 1rem) clamp(1.25rem, 5vw, 3rem) 3rem;
+  justify-content: center;
+  padding: calc(72px + 1rem) clamp(1.25rem, 5vw, 3rem) 5.5rem;
+  overflow-x: clip;
 }
-.hero-inner {
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(1.1rem, 2.4vh, 1.6rem);
   width: 100%;
   max-width: var(--maxw);
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1.02fr 0.98fr;
-  align-items: center;
-  gap: clamp(2rem, 5vw, 4.5rem);
 }
-.hero-content { display: flex; flex-direction: column; align-items: flex-start; gap: 1.4rem; }
-.hero-content > * { max-width: 34ch; }
-
 .hero-eyebrow {
   font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.24em;
+  font-size: 0.64rem;
+  letter-spacing: 0.32em;
   text-transform: uppercase;
   color: var(--sig);
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.9rem;
   white-space: nowrap;
 }
-.hero-content > .hero-eyebrow { max-width: none; }
-.hero-eyebrow::before {
+.hero-eyebrow::before, .hero-eyebrow::after {
   content: '';
-  width: 26px; height: 1px;
-  background: var(--sig);
+  width: 34px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sig));
 }
+.hero-eyebrow::after { background: linear-gradient(90deg, var(--sig), transparent); }
+
+/* the name: "Gokul" small and italic, tucked over the start of a monumental
+   "Vemulapalli" */
 .hero-title {
   font-family: var(--name);
   font-weight: 400;
-  font-size: clamp(3.5rem, 9vw, 6.6rem);
-  line-height: 0.9;
-  letter-spacing: -0.012em;
+  font-size: clamp(3.6rem, 12.6vw, 11.5rem);
+  line-height: 0.86;
+  letter-spacing: -0.014em;
   color: var(--t1);
-  display: block;
-  max-width: 14ch;
+  display: inline-block;
+  text-align: left;
+  position: relative;
 }
-/* the first name in italic: the serif's most characterful cut */
-.hero-title .ht-word:first-child { font-style: italic; padding-right: 0.08em; margin-right: -0.04em; }
+.hero-title .ht-word { display: block; }
+.hero-title .ht-word:first-child {
+  font-size: 0.5em;
+  font-style: italic;
+  padding-left: 0.06em;
+  margin-bottom: -0.02em;
+}
 /* name rises letter by letter out of a mask once the boot finishes */
 .ht-word {
-  display: inline-block;
   overflow: hidden;
-  vertical-align: bottom;
-  padding: 0.06em 0 0.16em;
-  margin: -0.06em 0 -0.16em;
+  padding: 0.06em 0.1em 0.16em 0;
+  margin: -0.06em -0.1em -0.16em 0;
 }
 .ht-word:first-child { color: var(--sig-mid); }
 .ht-char { display: inline-block; transform: translateY(118%); }
 .hero.is-ready .ht-char {
-  animation: ht-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  animation-delay: calc(var(--i) * 32ms + 120ms);
+  animation: ht-rise 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i) * 34ms + 140ms);
 }
 @keyframes ht-rise { to { transform: translateY(0); } }
 
-/* the glint across the name (Hero.jsx): each letter keeps its solid colour
-   and shows its own slice of one shared highlight, positioned by --glint */
-.hero-title { position: relative; }
+/* the glint across the name: each letter keeps its solid colour and shows
+   its own slice of one shared highlight, positioned by --glint */
 .hero-title .ht-word { --ink: var(--t1); }
 .hero-title .ht-word:first-child { --ink: var(--sig-mid); }
 .hero-title.has-glint .ht-char {
   padding: 0.1em 0.06em 0.24em;
   margin: -0.1em -0.06em -0.24em;
-  /* a reflection, as on polished metal: a bright core with a thin shadow on
-     each side, so it shows on the off-white letters as well as the amber */
   background-image: linear-gradient(105deg,
     var(--ink) 0 44.6%,
     color-mix(in srgb, var(--ink) 52%, #000) 47.6%,
@@ -492,79 +499,62 @@ html.is-personal .backdrop { display: none; }
   color: transparent;
 }
 .hero-lede {
-  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
   color: var(--t2);
-  max-width: 42ch;
-  line-height: 1.62;
+  max-width: 50ch;
+  line-height: 1.65;
+  margin-top: clamp(0.4rem, 1.4vh, 0.9rem);
 }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.4rem; }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1rem; margin-top: 0.3rem; }
 
-/* ── SignalScope ── */
-.hero-scope { width: 100%; perspective: 1100px; }
-.scope-tilt { will-change: transform; }
-.scope { width: 100%; }
-.scope-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius);
-  background:
-    radial-gradient(120% 140% at 50% 0%, rgba(224, 58, 76, 0.05), transparent 60%),
-    #08080a;
-  overflow: hidden;
-  box-shadow:
-    inset 0 0 60px rgba(0, 0, 0, 0.6),
-    0 24px 60px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(224, 58, 76, 0.06),
-    0 0 70px rgba(224, 58, 76, 0.09);
-}
-/* screen glass: faint scan lines and a soft highlight across the top */
-.scope-frame::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 22%),
-    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
-}
-.scope-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.scope-labels {
-  position: absolute;
-  top: 10px; left: 12px; right: 12px;
-  display: flex;
-  gap: 1.2rem;
-  font-family: var(--mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--t3);
-}
-.scope-labels span:first-child { color: var(--sig); }
-/* the eclipse (Hero.jsx): a dark sphere behind the scope, lit only along
-   one edge by a thin crimson rim, with a faint halo. The rim drifts round
-   very slowly. */
-.hero-scope { position: relative; }
-.eclipse-wrap { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.eclipse {
+/* the orb */
+.orb-stage {
   position: absolute;
   left: 50%; top: 50%;
-  width: min(118%, 640px);
+  width: min(66vh, 54vw, 640px);
   aspect-ratio: 1;
   translate: -50% -50%;
-  border-radius: 50%;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, #060607 0%, #050506 62%, #040405 100%);
-  box-shadow:
-    inset 16px 12px 26px -14px rgba(242, 106, 120, 0.85),
-    inset 40px 30px 80px -40px rgba(196, 22, 44, 0.55),
-    -10px -8px 60px -18px rgba(196, 22, 44, 0.35),
-    0 0 140px -30px rgba(139, 13, 26, 0.45);
-  animation: eclipse-drift 48s linear infinite;
+  perspective: 1400px;
 }
-@keyframes eclipse-drift { to { rotate: 360deg; } }
+.orb-shrink, .orb-tilt { position: absolute; inset: 0; }
+.orb-tilt { will-change: transform; }
+.orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 46% 42%, #0b0b0d 0%, #070708 52%, #040405 100%);
+  box-shadow:
+    -14px -10px 70px -20px rgba(196, 22, 44, 0.38),
+    0 0 160px -30px rgba(139, 13, 26, 0.5),
+    0 40px 120px -40px rgba(0, 0, 0, 0.9);
+}
+.orb-signal { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0.58; }
+/* the crimson rim of light, drifting slowly round the edge */
+.orb-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 18px 13px 28px -15px rgba(242, 106, 120, 0.9),
+    inset 46px 34px 90px -44px rgba(196, 22, 44, 0.6),
+    inset -30px -40px 80px -50px rgba(0, 0, 0, 0.9);
+  animation: rim-drift 52s linear infinite;
+}
+@keyframes rim-drift { to { rotate: 360deg; } }
+/* the glowing point the orb collapses into during the dive */
+.orb-dot {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 46px; height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 196, 202, 0.95) 14%, rgba(224, 58, 76, 0.45) 34%, transparent 70%);
+  opacity: 0;
+  visibility: hidden;
+}
 
 /* corner details (Hero.jsx) */
 .hero-corner {
@@ -620,33 +610,14 @@ html.is-personal .backdrop { display: none; }
   80%  { opacity: 1; }
   100% { transform: translateY(58px); opacity: 0; }
 }
-/* keep the eclipse inside the page edges */
-.hero { overflow-x: clip; }
-@media (max-width: 880px) {
-  .eclipse { width: 94%; }
-}
 @media (max-width: 720px) {
   .hero-corner-tr, .hero-corner-bl { display: none; }
   .hero-corner-br { bottom: auto; top: clamp(1.1rem, 3vw, 1.7rem); right: 1.25rem; font-size: 0.54rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .eclipse, .status-dot, .scroll-cue i { animation: none; }
+  .orb-rim, .status-dot, .scroll-cue i { animation: none; }
 }
 
-/* the last glowing point as the scope switches off (Hero.jsx dive) */
-.scope-tilt { position: relative; }
-.scope-off {
-  position: absolute;
-  left: 50%; top: 50%;
-  width: 46px; height: 46px;
-  margin: -23px 0 0 -23px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, rgba(255, 196, 202, 0.95) 14%, rgba(224, 58, 76, 0.45) 34%, transparent 70%);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.scope-frame { transform-origin: 50% 50%; }
 .scope-corner {
   position: absolute;
   width: 10px; height: 10px;
@@ -1375,7 +1346,6 @@ html.is-booting { overflow: hidden; }
 
 /* ── Scroll scenes: sections that hold while scroll plays them (see the
       pin setups in Hero.jsx, About.jsx, Projects.jsx). Wide, tall screens only. ── */
-.hero-scope { will-change: transform, opacity; }
 @media (min-width: 881px) and (min-height: 640px) {
   .about { padding-top: 0; }
   .about-scene {
@@ -1600,15 +1570,13 @@ html.is-personal body { background: #000; }
 
 /* ── Responsive ── */
 @media (max-width: 880px) {
-  .hero-inner { grid-template-columns: 1fr; gap: 2.4rem; }
-  .hero-content { order: 1; }
-  .hero-scope { order: 2; max-width: 520px; }
-  .hero-content > * { max-width: 52ch; }
+  .orb-stage { width: min(92vw, 520px); top: 46%; }
   .about-top { grid-template-columns: 1fr; }
   .about-mini { width: min(320px, 100%); margin: 0 auto; }
 }
 @media (max-width: 720px) {
   .hero { padding-bottom: 7rem; }
+  .hero-title { font-size: clamp(3.4rem, 19.5vw, 6.4rem); }
   .contact { padding-bottom: 8rem; }
 }
 @media (max-width: 620px) {
