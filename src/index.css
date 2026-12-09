@@ -109,46 +109,27 @@ html.has-world .proj-view-frame {
     rgba(6, 6, 7, 0.84);
 }
 
-/* ── Backdrop (Backdrop.jsx): obsidian. Volcanic glass: deep black with a
-      faint cool undertone, a smooth polished face, flow bands that show
-      only where the light catches them, and a glassy highlight that drifts
-      after the pointer with the faintest violet and green at its rim. ── */
+/* ── Backdrop (Backdrop.jsx + src/lib/obsidian.js): polished obsidian, drawn
+      by a shader. The gradient below only shows until the shader is up, or
+      if WebGL is unavailable. ── */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  --lx: 50%;
-  --ly: 30%;
   background:
     radial-gradient(ellipse 80% 70% at 48% 40%, #0c0d10 0%, #08090b 46%, #030304 100%);
 }
-.backdrop i { position: absolute; inset: 0; }
-/* a broad, still reflection across the glass */
-.backdrop-sheen {
-  background:
-    linear-gradient(118deg, transparent 18%, rgba(190, 205, 235, 0.022) 34%, rgba(190, 205, 235, 0.008) 44%, transparent 58%);
-}
-/* flow banding: barely there in the dark, clearer under the light */
-.backdrop-flow {
-  background-image: var(--flow);
-  background-size: cover;
+.backdrop-glass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
   opacity: 0;
-  transition: opacity 1.6s ease;
-  -webkit-mask-image: radial-gradient(48vmax circle at var(--lx) var(--ly), #000 0%, rgba(0, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0.03) 100%);
-          mask-image: radial-gradient(48vmax circle at var(--lx) var(--ly), #000 0%, rgba(0, 0, 0, 0.12) 55%, rgba(0, 0, 0, 0.03) 100%);
+  transition: opacity 1.2s ease;
 }
-.backdrop.has-flow .backdrop-flow { opacity: 0.07; }
-/* the glassy highlight, with a hint of colour at its rim */
-.backdrop-light {
-  background:
-    radial-gradient(30vmax circle at var(--lx) var(--ly),
-      rgba(215, 225, 245, 0.05) 0%,
-      rgba(215, 225, 245, 0.022) 34%,
-      rgba(140, 110, 230, 0.014) 52%,
-      rgba(70, 170, 150, 0.009) 64%,
-      transparent 78%);
-}
+.backdrop.is-on .backdrop-glass { opacity: 1; }
 html.is-personal .backdrop { display: none; }
 
 /* ── Typography helpers ── */
