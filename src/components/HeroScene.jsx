@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 
 /**
  * HeroScene — mounts the first page's WebGL scene (src/lib/heroScene.js):
- * the orb and the scroll fly-through, in one canvas that
+ * the orb and how it sets as the page scrolls, in one canvas that
  * covers the hero. Calls `onFail` if WebGL is unavailable so the hero can
  * show the CSS orb instead.
  */

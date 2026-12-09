@@ -1,17 +1,13 @@
 /**
- * heroScene — the whole first page drawn as one WebGL scene, so the camera
- * can move through it without anything going soft:
+ * heroScene — the first page's orb, drawn as one WebGL scene over the hero:
  *
  *   orb      polished obsidian with a crimson fresnel rim facing the light,
  *            the live signal glowing inside the glass, a thin corona, and a
  *            horizon that sinks its lower half into darkness.
- *   dive     scroll flies the camera into the signal: the orb fills the
- *            screen, the trace swells into a wall of light, and on the far
- *            side lies a landscape of waveforms receding to a horizon. The
- *            landscape flattens until every trace lies on one line, and the
- *            line fades as the page moves on.
+ *   set      as the page scrolls on, the orb sinks below its horizon like a
+ *            setting sun (nothing is pinned: the page keeps moving)
  *
- * State is read every frame from refs the hero owns: `view` (grow, dive), `light` (angle, near, horizon), `probe` (x) and `pointer`
+ * State is read every frame from refs the hero owns: `view` (grow, set), `light` (angle, near, horizon), `probe` (x) and `pointer`
  * ({ x, y } in client px, or null). The orb's position and size come
  * from an invisible anchor element, so CSS still lays it out.
  */
@@ -31,18 +27,15 @@ uniform float uNear;     // 0..1 pointer proximity
 uniform float uProbeX;   // 0..1 across the orb
 uniform float uHorizon;  // 0..1
 uniform float uGrow;     // 0..1 intro: the orb grows out of a point
-uniform float uDive;
+uniform float uSet;      // 0..1 scroll: the orb sets below its horizon
 uniform vec2 uMouse;     // canvas px (y up)
 uniform float uMouseOn;  // 0..1     // 0..1 scroll
 out vec4 outColor;
 
-const float TAU = 6.2831853;
 const vec3 CRIMSON = vec3(0.88, 0.14, 0.22);
 const vec3 HOT = vec3(1.0, 0.82, 0.84);
-float gZoom = 1.0; // the camera's zoom, set in main
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float hash1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
@@ -61,6 +54,13 @@ float trace(vec2 q, float t, float w) {
   float y = 0.34 + 0.19 * wave(q.x, t);
   float d = abs(q.y - y);
   return exp(-d * d / (w * w));
+}
+
+// the horizon: below it the orb sinks into darkness. At rest it crosses the
+// orb's lower half; as the page scrolls on (uSet) it climbs over the whole orb
+float horizon(float y) {
+  float lift = uSet * 2.1;
+  return mix(1.0, smoothstep(-0.78 + lift, 0.12 + lift, y), max(uHorizon, uSet));
 }
 
 // ── the orb at sphere coordinates p (radius 1); px = one pixel in those units
@@ -103,110 +103,34 @@ vec4 orb(vec2 p, float px, float t) {
     float spec = pow(max(dot(n, H), 0.0), 900.0) * 0.55;
     float fres = pow(1.0 - z, 3.2);
     float lit = 0.07 + 0.93 * pow(max(dot(normalize(p + 1e-4), L2) * 0.5 + 0.5, 0.0), 3.0);
-    // the highlight belongs to the surface seen from afar: it melts away as
-    // the camera closes in, instead of swelling into a blob
-    sph += vec3(0.86, 0.88, 0.95) * (soft + spec) * exp(-(gZoom - 1.0) * 0.9);
+    sph += vec3(0.86, 0.88, 0.95) * (soft + spec);
     sph += CRIMSON * fres * lit * (0.62 + 0.6 * uNear);
     sph += HOT * pow(1.0 - z, 10.0) * lit * 0.12;
-    // the horizon darkens the lower half but it stays solid, so whatever is
-    // behind it stays hidden
-    float hz = mix(1.0, smoothstep(-0.78, 0.12, p.y), uHorizon);
+    // as the page scrolls on, the horizon climbs over it: the orb sets
+    float hz = horizon(p.y);
     col = mix(col * hz, sph * hz, edge);
-    alpha = mix(alpha * hz, 1.0, edge);
+    // below the horizon the sphere dissolves into the backdrop rather than
+    // reading as a dark disc
+    alpha = mix(alpha * hz, hz, edge);
   } else {
-    float hz = mix(1.0, smoothstep(-0.78, 0.12, p.y), uHorizon);
+    float hz = horizon(p.y);
     col *= hz; alpha *= hz;
   }
   return vec4(col, alpha);
 }
 
-// ── the far side: a landscape of waveforms receding to a horizon at y = yh ──
-vec4 landscape(vec2 s, float yh, float d, float t) {
-  float F = uRes.y * 0.95;
-  float cx = uRes.x * 0.5;
-  float flat_ = smoothstep(0.7, 0.9, d);
-  float camH = mix(1.0, 0.0, flat_);
-  float amp = mix(0.42, 0.0, flat_);
-  float travel = d * 30.0 + t * 0.35;
-  float fr = fract(travel), base = floor(travel);
-  vec3 col = vec3(0.0);
-  float w = 1.05 * uDpr;
-  for (int k = 0; k < 30; k++) {
-    float fk = float(k);
-    float z = 0.45 + (fk - fr) * 0.5;
-    if (z < 0.2) continue;
-    float id = fk + base;
-    float ph = hash1(id) * TAU;
-    float xw = (s.x - cx) / F * z;
-    float env = exp(-xw * xw * 0.018) * (0.55 + 0.45 * sin(id * 1.7));
-    float h = (sin(xw * 1.6 + ph + t * 1.2) * 0.62 + sin(xw * 4.1 - t * 2.0 + ph * 2.0) * 0.26
-             + sin(xw * 11.0 + t * 3.1 + ph) * 0.07) * env;
-    float y = yh - F * (camH - amp * h) / z;
-    float dy = abs(s.y - y);
-    float fog = exp(-z * 0.11) * smoothstep(0.2, 0.9, z);
-    float core = exp(-dy * dy / (w * w));
-    float halo = exp(-dy / (7.0 * uDpr)) * 0.22;
-    col += (CRIMSON * (core * 0.85 + halo) + HOT * core * 0.35 * exp(-z * 0.5)) * fog;
-  }
-  // once flattened, every trace lies on one line: keep it one line's worth
-  col *= mix(1.0, 0.16, flat_);
-  // a faint crimson haze sits on the horizon
-  col += CRIMSON * 0.05 * exp(-abs(s.y - yh) / (90.0 * uDpr)) * (1.0 - flat_);
-  float bg = 1.0 - smoothstep(0.86, 0.96, d);
-  float glow = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
-  // the final line fades as the page moves on
-  float fade = 1.0 - smoothstep(0.95, 1.0, d);
-  vec3 bgCol = vec3(0.010, 0.009, 0.012) * bg;
-  return vec4((bgCol + col) * fade, clamp(bg + glow, 0.0, 1.0) * fade);
-}
-
 void main() {
   vec2 s = gl_FragCoord.xy;
   float t = uTime;
-  float d = uDive;
-
-  // the camera closes on the signal's axis, which slides to the orb's centre
-  float a = smoothstep(0.0, 0.52, d);
-  float zoom = exp(a * a * 4.4);
-  vec2 aim = vec2(0.0, 0.34);
-  vec2 aimScreen = mix(uCenter + aim * uRadius, uCenter, a);
-  vec2 C = (a > 0.0) ? aimScreen - aim * uRadius * zoom : uCenter;
-  float Rz = max(uRadius * zoom * uGrow, 0.5);
-  gZoom = zoom;
+  float Rz = max(uRadius * uGrow, 0.5);
 
   vec4 scene = vec4(0.0);
   // the pointer is a drop of liquid glass (the backdrop bends the same way,
   // see obsidian.js): the orb seen through it is drawn in toward its centre
   vec2 dm = uMouse - s;
-  float lens = uMouseOn * (1.0 - smoothstep(0.0, 0.12, d)) * exp(-dot(dm, dm) / (0.02 * uRes.y * uRes.y));
+  float lens = uMouseOn * (1.0 - uSet) * exp(-dot(dm, dm) / (0.02 * uRes.y * uRes.y));
   vec2 sl = s + dm * lens * 0.42;
-  // the orb over it
-  if (uGrow > 0.0) {
-    vec4 o = orb((sl - C) / Rz, 1.0 / Rz, t);
-    scene = vec4(o.rgb + scene.rgb * (1.0 - o.a), o.a + scene.a * (1.0 - o.a));
-  }
-  // through the glass to the landscape
-  float k = smoothstep(0.44, 0.58, d);
-  if (k > 0.0) {
-    vec4 l = landscape(s, uCenter.y, d, t);
-    // a flash of crimson light at the moment of crossing
-    float flash = exp(-pow((d - 0.5) / 0.035, 2.0));
-    l.rgb += CRIMSON * 0.12 * flash;
-    l.a = max(l.a, 0.12 * flash);
-    scene = mix(scene, l, k);
-  }
-  // the wall of light: seen edge on, the trace swells into a band that fills
-  // the screen at the moment of crossing, then opens onto the landscape
-  float wall = smoothstep(0.36, 0.47, d) * (1.0 - smoothstep(0.49, 0.56, d));
-  if (wall > 0.0) {
-    float bw = mix(2.0 * uDpr, uRes.y * 0.22, smoothstep(0.36, 0.5, d));
-    float dy = (s.y - uCenter.y) / bw;
-    float band = exp(-dy * dy) * 0.6 + exp(-abs(dy) * 1.2) * 0.08;
-    float core = exp(-pow((s.y - uCenter.y) / (bw * 0.12 + uDpr), 2.0));
-    vec3 wc = (CRIMSON * band + HOT * core * 0.6) * wall;
-    scene.rgb = scene.rgb * (1.0 - wall * 0.6) + wc;
-    scene.a = clamp(max(scene.a, wall * (band * 0.9 + core)), 0.0, 1.0);
-  }
+  if (uGrow > 0.0) scene = orb((sl - uCenter) / Rz, 1.0 / Rz, t);
   scene.rgb += (hash(s + t) - 0.5) / 255.0 * scene.a; // dither
   outColor = scene;
 }`
@@ -236,7 +160,7 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
   const U = {}
   for (const n of ['uRes', 'uDpr', 'uCenter', 'uRadius', 'uTime', 'uLight', 'uNear', 'uProbeX', 'uHorizon',
-    'uGrow', 'uDive', 'uMouse', 'uMouseOn']) U[n] = gl.getUniformLocation(prog, n)
+    'uGrow', 'uSet', 'uMouse', 'uMouseOn']) U[n] = gl.getUniformLocation(prog, n)
 
   let dpr = 1
   const resize = () => {
@@ -288,7 +212,7 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
     gl.uniform1f(U.uProbeX, probe?.current?.x ?? 0.5)
     gl.uniform1f(U.uHorizon, l.horizon ?? 1)
     gl.uniform1f(U.uGrow, v.grow)
-    gl.uniform1f(U.uDive, v.dive)
+    gl.uniform1f(U.uSet, v.set || 0)
     if (p) { mx = (p.x - cr.left) * sx; my = (cr.bottom - p.y) * sy }
     mouseOn += ((p ? 1 : 0) - mouseOn) * (1 - Math.exp(-dt * 4))
     gl.uniform2f(U.uMouse, mx, my)

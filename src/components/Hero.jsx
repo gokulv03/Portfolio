@@ -25,10 +25,10 @@ export default function Hero({ ready }) {
   const titleRef = useRef(null)
 
   // Shared with the WebGL scene (HeroScene), read every frame: no re-renders.
-  //   view    grow (intro), dive (scroll)
+  //   view    grow (intro), set (scroll)
   //   light   where the orb's light points, how near the pointer is, horizon
   //   probe   where across the orb the signal swells
-  const view = useRef({ grow: 0, dive: 0 })
+  const view = useRef({ grow: 0, set: 0 })
   const probe = useRef({ x: 0.5, near: 0 })
   const light = useRef({ angle: Math.atan2(-1, -1.3), near: 0, horizon: 1 })
   const pointer = useRef(null)
@@ -47,39 +47,26 @@ export default function Hero({ ready }) {
     return () => tw.kill()
   }, [ready])
 
-  // Scroll scene. Wide screens: one continuous shot. The name flies past the
-  // camera, the orb climbs out of its horizon and the camera pushes into the
-  // signal, through the glass and over a landscape of waveforms, which
-  // flattens into a single line before the page moves on (heroScene.js).
-  // Narrow screens: a light lift.
+  // Scroll scene: the orb sets. Nothing is pinned, the page keeps moving.
+  // The corner details go first, the name lifts away a little faster than
+  // the page and fades, and the orb drifts up more slowly than the page (it
+  // is further away) while its horizon climbs over it (heroScene.js).
   useEffect(() => {
     const hero = heroRef.current
     const content = contentRef.current
     const mm = gsap.matchMedia()
-
-    mm.add('(min-width: 881px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)', () => {
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.timeline({
         defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: hero, start: 'top top', end: '+=110%',
-          pin: true, scrub: 0.8, invalidateOnRefresh: true,
-        },
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6, invalidateOnRefresh: true },
       })
-        // the name is nearer the camera than the orb, so it rushes past first
+        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.22, immediateRender: false }, 0)
         .fromTo(content,
-          { scale: 1, autoAlpha: 1, filter: 'blur(0px)' },
-          { scale: 1.9, autoAlpha: 0, filter: 'blur(10px)', duration: 0.17, ease: 'power2.in', immediateRender: false }, 0)
-        .fromTo(hero.querySelector('.hero-frame'), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.08, immediateRender: false }, 0)
-        .fromTo(light.current, { horizon: 1 }, { horizon: 0, duration: 0.12, immediateRender: false }, 0)
-        .fromTo(view.current, { dive: 0 }, { dive: 1, duration: 1, immediateRender: false }, 0)
+          { y: 0, autoAlpha: 1 },
+          { y: () => -window.innerHeight * 0.14, autoAlpha: 0, duration: 0.42, ease: 'power1.in', immediateRender: false }, 0)
+        .fromTo(orbRef.current, { y: 0 }, { y: () => window.innerHeight * 0.4, duration: 1, immediateRender: false }, 0)
+        .fromTo(view.current, { set: 0 }, { set: 1, duration: 0.7, immediateRender: false }, 0)
     })
-
-    mm.add('(max-width: 880px) and (prefers-reduced-motion: no-preference)', () => {
-      const st = { trigger: hero, start: 'top top', end: 'bottom top', scrub: 1.4 }
-      gsap.to(content, { y: '-6%', opacity: 0.3, ease: 'none', scrollTrigger: st })
-      gsap.to(hero.querySelector('.hero-scene'), { opacity: 0.25, ease: 'none', scrollTrigger: st })
-    })
-
     return () => mm.revert()
   }, [])
 
@@ -236,7 +223,7 @@ export default function Hero({ ready }) {
 
   return (
     <section className={`hero${ready ? ' is-ready' : ''}`} id="hero" ref={heroRef}>
-      {/* the orb and the fly-through, drawn in one canvas */}
+      {/* the orb, drawn in one canvas over the hero */}
       {!sceneFailed && (
         <HeroScene anchor={orbRef} view={view} light={light} probe={probe} pointer={pointer} onFail={onSceneFail} />
       )}
