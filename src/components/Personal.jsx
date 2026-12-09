@@ -115,11 +115,21 @@ export default function Personal({ ready, onHome }) {
     }
   }
   // labels ride on points the scenes project to the screen each frame
-  const placer = (ref) => (pts) => {
-    const box = ref.current
-    if (!box) return
-    const marks = box.children
-    const edge = box.clientWidth - 190
+  // (the box's width is cached: reading layout every frame forces the
+  // browser to recalculate it mid-frame)
+  const placer = (ref) => {
+    let width = 0
+    let ro = null
+    return (pts) => {
+      const box = ref.current
+      if (!box) return
+      if (!ro) {
+        ro = new ResizeObserver(([e]) => { width = e.contentRect.width })
+        ro.observe(box)
+        width = box.clientWidth
+      }
+      const marks = box.children
+      const edge = width - 190
     pts.forEach(([x, y, back], i) => {
       const m = marks[i]
       if (!m) return
@@ -127,6 +137,7 @@ export default function Personal({ ready, onHome }) {
       m.classList.toggle('is-flip', x > edge)
       m.classList.toggle('is-back', !!back)
     })
+    }
   }
   const placeMarks = placer(marksRef)
   const placeVolley = placer(vbMarks)

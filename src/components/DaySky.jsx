@@ -27,22 +27,13 @@ const fmt = (m) => {
   const h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60)
   return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
 }
-const skyAt = (m) => {
-  for (let i = 0; i < SKY.length - 1; i++) {
-    const [m0, c0] = SKY[i], [m1, c1] = SKY[i + 1]
-    if (m <= m1) {
-      const t = Math.max(0, Math.min(1, (m - m0) / (m1 - m0)))
-      return c0.map((v, k) => Math.round(v + (c1[k] - v) * t))
-    }
-  }
-  return SKY[SKY.length - 1][1]
-}
 // a point on the arc the sun and moon travel, t in 0..1 (left to right),
 // kept to the right of the page so it never crosses the copy
 const arc = (t) => [36 + t * 60, 84 - Math.sin(t * Math.PI) * 66]
 
 export default function DaySky({ rootRef }) {
-  const skyRef = useRef(null)
+  const skyARef = useRef(null)
+  const skyBRef = useRef(null)
   const sunRef = useRef(null)
   const moonRef = useRef(null)
   const starsRef = useRef(null)
@@ -52,15 +43,19 @@ export default function DaySky({ rootRef }) {
     const root = rootRef.current
     if (!root) return
 
-    // stars: one layer of tiny points, placed once
-    const pts = []
-    let a = 18
-    const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647)
-    for (let i = 0; i < 140; i++) {
-      const x = (rnd() * 100).toFixed(2), y = (rnd() * 72).toFixed(2), o = (0.25 + rnd() * 0.75).toFixed(2)
-      pts.push(`radial-gradient(1px 1px at ${x}% ${y}%, rgba(255,255,255,${o}), transparent)`)
+    // stars: drawn once into a canvas; scrolling only fades its opacity
+    const stars = starsRef.current
+    if (stars) {
+      const w = 1600, h = 1000
+      stars.width = w; stars.height = h
+      const cx = stars.getContext('2d')
+      let a = 18
+      const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647)
+      for (let i = 0; i < 160; i++) {
+        cx.fillStyle = `rgba(255,255,255,${(0.25 + rnd() * 0.75).toFixed(2)})`
+        cx.beginPath(); cx.arc(rnd() * w, rnd() * h * 0.72, 0.6 + rnd() * 0.7, 0, Math.PI * 2); cx.fill()
+      }
     }
-    if (starsRef.current) starsRef.current.style.backgroundImage = pts.join(',')
 
     let anchors = []
     const measure = () => {
@@ -78,30 +73,41 @@ export default function DaySky({ rootRef }) {
       return anchors[anchors.length - 1].m
     }
 
+    // the sky is two stacked layers: the colour of the hour we are in and the
+    // next one, crossfaded; their colours change only when the hour does, so
+    // scrolling costs an opacity change, never a full-screen repaint
+    let seg = -1
+    const last = {}
+    const put = (el, key, prop, val) => {
+      if (!el || last[key] === val) return
+      last[key] = val
+      el.style[prop] = val
+    }
     let raf = 0
     const paint = () => {
       raf = 0
       const m = minutesAt(window.scrollY + window.innerHeight * 0.2)
-      const [r, g, b] = skyAt(m)
-      const sky = skyRef.current
-      if (sky) sky.style.setProperty('--sky', `${r}, ${g}, ${b}`)
+      let i = SKY.length - 2
+      for (let k = 0; k < SKY.length - 1; k++) if (m <= SKY[k + 1][0]) { i = k; break }
+      const t = Math.max(0, Math.min(1, (m - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0])))
+      if (i !== seg) {
+        seg = i
+        skyARef.current?.style.setProperty('--sky', SKY[i][1].join(', '))
+        skyBRef.current?.style.setProperty('--sky', SKY[i + 1][1].join(', '))
+      }
+      put(skyBRef.current, 'b', 'opacity', t.toFixed(3))
       // the sun crosses from sunrise to sunset, then the moon
       const sunT = (m - SUNRISE) / (SUNSET - SUNRISE)
-      const sun = sunRef.current
-      if (sun) {
-        const [x, y] = arc(Math.max(0, Math.min(1, sunT)))
-        sun.style.transform = `translate(${x}vw, ${y}vh)`
-        sun.style.opacity = sunT < -0.02 || sunT > 1.02 ? 0 : Math.min(1, Math.min(sunT, 1 - sunT) * 12 + 0.15)
-      }
+      const [sx, sy] = arc(Math.max(0, Math.min(1, sunT)))
+      put(sunRef.current, 'st', 'transform', `translate3d(${sx.toFixed(2)}vw, ${sy.toFixed(2)}vh, 0)`)
+      put(sunRef.current, 'so', 'opacity', (sunT < -0.02 || sunT > 1.02 ? 0 : Math.min(1, Math.min(sunT, 1 - sunT) * 12 + 0.15)).toFixed(3))
       const moonT = (m - MOONRISE) / (24 * 60 + 6 * 60 - MOONRISE)
-      const moon = moonRef.current
-      if (moon) {
-        const [x, y] = arc(Math.max(0, Math.min(1, moonT)))
-        moon.style.transform = `translate(${x}vw, ${y}vh)`
-        moon.style.opacity = moonT < 0 ? 0 : Math.min(1, moonT * 10)
-      }
-      if (starsRef.current) starsRef.current.style.opacity = Math.max(0, Math.min(1, (m - 19.5 * 60) / 90))
-      if (clockRef.current) clockRef.current.textContent = fmt(m)
+      const [mx, my] = arc(Math.max(0, Math.min(1, moonT)))
+      put(moonRef.current, 'mt', 'transform', `translate3d(${mx.toFixed(2)}vw, ${my.toFixed(2)}vh, 0)`)
+      put(moonRef.current, 'mo', 'opacity', (moonT < 0 ? 0 : Math.min(1, moonT * 10)).toFixed(3))
+      put(starsRef.current, 'stars', 'opacity', Math.max(0, Math.min(1, (m - 19.5 * 60) / 90)).toFixed(3))
+      const time = fmt(m)
+      if (clockRef.current && last.clock !== time) { last.clock = time; clockRef.current.textContent = time }
     }
     const queue = () => { if (!raf) raf = requestAnimationFrame(paint) }
     const remeasure = () => { measure(); queue() }
@@ -122,8 +128,10 @@ export default function DaySky({ rootRef }) {
 
   return (
     <>
-      <div className="day-sky" ref={skyRef} aria-hidden="true">
-        <div className="day-stars" ref={starsRef} />
+      <div className="day-sky" aria-hidden="true">
+        <div className="day-tint" ref={skyARef} />
+        <div className="day-tint" ref={skyBRef} />
+        <canvas className="day-stars" ref={starsRef} />
         <svg className="day-arc" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path d="M36 84 Q66 -48 96 84" />
         </svg>

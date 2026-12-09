@@ -1649,13 +1649,18 @@ html.is-personal body { background: #050505; }
   inset: 0;
   z-index: 0 !important;
   pointer-events: none;
+}
+.day-tint {
+  position: absolute;
+  inset: 0;
   --sky: 64, 34, 86;
   background:
     radial-gradient(120% 60% at 50% 108%, rgba(var(--sky), 0.55), transparent 62%),
     linear-gradient(to top, rgba(var(--sky), 0.16), transparent 55%);
-  transition: background 0.2s linear;
+  will-change: opacity;
 }
-.day-stars { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.day-tint + .day-tint { opacity: 0; }
+.day-stars { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; will-change: opacity; }
 .day-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .day-arc path {
   fill: none;

@@ -381,7 +381,9 @@ const BUILDERS = { volley: buildVolley, f1: buildF1, globe: buildGlobe }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  // 1.5x is indistinguishable for thin glowing lines and saves ~45% of the
+  // pixels the bloom has to chew through on retina screens
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.setClearColor(0x000000, 0)
 
   const scene = new Scene()
