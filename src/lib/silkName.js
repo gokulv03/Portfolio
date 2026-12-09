@@ -104,7 +104,10 @@ void main() {
 
   // the faintest remains of the fade (8-bit rounding never quite reaches zero)
   // are ignored, so nothing lingers once the cursor has gone
-  float m = smoothstep(0.05, 0.9, texture(uTrail, vUv).r);
+  // read the trail's alpha: that is what fades. (Its colour channel stays at
+  // full strength for as long as any trace is left, since the canvas is
+  // uploaded un-premultiplied, which is what made the colour stick.)
+  float m = smoothstep(0.05, 0.9, texture(uTrail, vUv).a);
   vec3 col = mix(silver, film, m);
   outColor = vec4(col * mask, mask);
 }`
