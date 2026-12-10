@@ -63,13 +63,14 @@ export default function Projects({ onStory }) {
     if (!frame || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { onStory(p.story); return }
     window.__lenis?.stop()
     const r = frame.getBoundingClientRect()
-    gsap.to(el.querySelectorAll('.section-title, .under-title, .proj-index, .proj-view-meta, .scope-corner'), { opacity: 0, duration: 0.35 })
+    gsap.to(el.querySelectorAll('.section-title, .under-title, .proj-index, .proj-view-meta, .scope-corner'), { opacity: 0, duration: 0.25 })
     gsap.to(frame, {
       x: window.innerWidth * 0.6 - (r.left + r.width / 2),
       y: window.innerHeight * 0.5 - (r.top + r.height / 2),
-      scale: 2.1, borderColor: 'transparent', background: 'none', duration: 0.85, ease: 'power2.in',
+      scale: 2.1, borderColor: 'transparent', background: 'none', duration: 0.75, ease: 'power2.out',
     })
-    setTimeout(() => onStory(p.story), 480)
+    // the fade to black starts while it is still growing
+    setTimeout(() => onStory(p.story), 160)
   }
 
   // Scroll scene (wide, tall-enough screens): the section holds while scroll

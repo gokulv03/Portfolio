@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
-import { opened } from '../lib/opened.js'
+import { inTurn } from '../lib/opened.js'
 
 /**
  * LoveScene — one scroll-played 3D scene on the personal page (see
@@ -24,8 +24,7 @@ const LoveScene = forwardRef(function LoveScene({ kind, colors, label, className
   useEffect(() => {
     let cancelled = false
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    opened.then(() => import('../three/loves.js'))
-      .then(({ createLoveScene }) => {
+    inTurn(() => import('../three/loves.js'), ({ createLoveScene }) => {
         if (cancelled || !canvasRef.current) return
         const s = createLoveScene(canvasRef.current, {
           kind, colors, reduce,

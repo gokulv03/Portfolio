@@ -108,23 +108,27 @@ html.is-personal .backdrop { display: none; }
   background: linear-gradient(90deg, transparent 0%, var(--line) 22%, var(--line-2) 50%, var(--line) 78%, transparent 100%);
   --at: 50%;
 }
-/* the lit trace behind the point */
+/* the lit trace behind the point; stretched by transform, as animating the
+   width stalls a first visit while the browser works out how to draw it */
 .sig-line::before {
   content: '';
   position: absolute;
   top: 0; left: 0;
   height: 1px;
-  width: 0;
+  width: var(--at);
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
   background: linear-gradient(90deg, transparent, var(--sig) 80%, var(--sig-br));
   opacity: 0.9;
-  transition: width 1.5s cubic-bezier(0.65, 0, 0.35, 1);
+  transition: transform 1.5s cubic-bezier(0.65, 0, 0.35, 1);
 }
 .sig-line.is-center::before {
-  left: 50%;
-  width: 0;
-  transform: translateX(-50%);
+  left: 27%;
+  width: 46%;
+  transform-origin: center;
   background: linear-gradient(90deg, transparent, var(--sig) 40%, var(--sig-br) 50%, var(--sig) 60%, transparent);
-  transition: width 1.3s cubic-bezier(0.65, 0, 0.35, 1);
+  transition: transform 1.3s cubic-bezier(0.65, 0, 0.35, 1);
 }
 /* the point */
 .sig-line::after {
@@ -140,8 +144,7 @@ html.is-personal .backdrop { display: none; }
   transition: left 1.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.4s ease;
 }
 .sig-line.is-center::after { left: 50%; }
-.sig-line.is-lit::before { width: var(--at); }
-.sig-line.is-center.is-lit::before { width: 46%; }
+.sig-line.is-lit::before { transform: none; }
 .sig-line.is-lit::after { left: var(--at); opacity: 1; }
 .sig-line.is-still::before, .sig-line.is-still::after { transition: none; }
 
@@ -237,6 +240,7 @@ html.is-personal .backdrop { display: none; }
   background: linear-gradient(90deg, var(--sig), var(--sig-br));
   transform-origin: left center;
   transform: scaleX(0);
+  will-change: transform; /* a layer of its own: stretched, never repainted */
   z-index: 3000;
   pointer-events: none;
 }
@@ -1456,9 +1460,9 @@ html.is-booting { overflow: hidden; }
   background: #000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.26s ease;
+  transition: opacity 0.35s ease;
 }
-.veil.is-on { opacity: 1; }
+.veil.is-on { opacity: 1; transition-duration: 0.22s; }
 
 /* ── Personal page (/personal). The work page is crimson on obsidian;
       this one is blue on black, words only. The accent tokens are swapped on <html>, so the rail, the
@@ -1981,6 +1985,9 @@ html.is-story .backdrop { display: none; }
 
 .bk-words { position: absolute; inset: 0; padding: 0 var(--pad); pointer-events: none; opacity: 0; transition: opacity 0.9s ease 0.3s; }
 .buck.is-ready .bk-words { opacity: 1; }
+/* coming from another page, the fade from black is enough of an entrance */
+.has-moved .bk-canvas { transition: opacity 0.35s ease; }
+.has-moved .bk-words { transition: none; }
 /* a quiet patch behind the words, so lines never compete with them */
 .bk-screen::after {
   content: '';

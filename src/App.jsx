@@ -61,9 +61,10 @@ export default function App() {
     if (to === 'personal') homeAt.current = null
     else if (nameRef.current === 'home') homeAt.current = window.scrollY
     moved.current = true
+    document.documentElement.classList.add('has-moved')
     setVeil(true)
     window.__lenis?.stop()
-    Promise.all([load(to), new Promise((r) => setTimeout(r, 280))])
+    Promise.all([load(to), new Promise((r) => setTimeout(r, 240))])
       .then(([next]) => {
         window.history.pushState({}, '', PAGES[to].path)
         setView(next)
@@ -105,7 +106,7 @@ export default function App() {
       }
       if (!document.documentElement.classList.contains('is-booting')) window.__lenis?.start()
       setVeil(false)
-    }, 90)
+    }, 40)
     return () => clearTimeout(id)
   }, [view])
 

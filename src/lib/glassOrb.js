@@ -190,6 +190,9 @@ export function createGlassOrb(canvas, { light, probe } = {}) {
   const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting })
   io.observe(canvas)
 
+  // one unseen frame now, so the shader is ready before the orb is scrolled to
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+
   let raf = 0, last = performance.now(), time = 10, drift = Math.atan2(-1, -1.3)
   const frame = (now) => {
     raf = requestAnimationFrame(frame)

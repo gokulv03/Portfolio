@@ -545,7 +545,15 @@ export function createStage(canvas, {
     const step = () => {
       const name = queue.shift()
       if (!name || disposed) return
-      build(name)
+      // built and drawn once out of sight, so its first swap has nothing left to do
+      const { group } = build(name).model
+      if (!running) {
+        if (model) pivot.remove(model.group)
+        pivot.add(group)
+        composer.render()
+        pivot.remove(group)
+        if (model) { pivot.add(model.group); draw() }
+      }
       idle(step)
     }
     idle(step)

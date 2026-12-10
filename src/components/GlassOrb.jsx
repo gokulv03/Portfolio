@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { opened } from '../lib/opened.js'
+import { inTurn } from '../lib/opened.js'
 import Orb from './Orb.jsx'
 
 /**
@@ -18,8 +18,7 @@ export default function GlassOrb({ light, probe, className = '' }) {
 
   useEffect(() => {
     let orb = null, cancelled = false
-    opened.then(() => import('../lib/glassOrb.js'))
-      .then(({ createGlassOrb }) => {
+    inTurn(() => import('../lib/glassOrb.js'), ({ createGlassOrb }) => {
         if (cancelled || !canvasRef.current) return
         orb = createGlassOrb(canvasRef.current, { light, probe })
         if (!orb) setFailed(true)
