@@ -1791,7 +1791,16 @@ html.is-personal body { background: #050505; }
   padding: 0 var(--pad);
   overflow: hidden;
 }
-.love-scene { display: block; opacity: 0; transition: opacity 0.9s ease; }
+.love-scene {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  /* feather the canvas edges, so a scene's glow never ends in a hard box */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
 .love-scene.is-on { opacity: 1; }
 .lv-scene {
   position: absolute;
@@ -2048,7 +2057,8 @@ html.is-personal body { background: #050505; }
 
 @media (max-width: 880px) {
   .lv-sticky { align-items: flex-start; padding-top: 13vh; }
-  .lv-scene { top: auto; bottom: 3vh; width: 100vw; height: 46vh; transform: none; }
+  /* 100%, not 100vw: the side rail insets the page, and the overhang was cut off hard */
+  .lv-scene { top: auto; bottom: 3vh; width: 100%; height: 46vh; transform: none; }
   .lv-quotes { margin-top: 0.4rem; }
   .lv-stage { right: 0; }
   .f1-stats, .lv-pin em, .f1-note { display: none; }

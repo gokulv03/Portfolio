@@ -63,6 +63,8 @@ function glowPoints(n) {
   return {
     obj, pos, col, size,
     flush() { for (const k of ['position', 'color', 'size']) geo.attributes[k].needsUpdate = true },
+    // keep the lights in proportion to the canvas, or a small one overexposes
+    resize(h) { mat.uniforms.uScale.value = 7 * Math.min(window.devicePixelRatio || 1, 1.5) * Math.min(h / 774, 1.2) },
     dispose() { geo.dispose(); mat.dispose() },
   }
 }
@@ -146,6 +148,7 @@ function buildStadium(k, C) {
   return {
     group: g,
     view: { yaw: 0, pitch: 0, dist: 10.4, target: [-0.3, 0.45, -0.2], h: 0.55, z: 0.82 },
+    bloom: 0.4,
     update(t, p) {
       // floodlights, one tower at a time, each with a quick flicker on
       let lit = 0
@@ -171,13 +174,16 @@ function buildStadium(k, C) {
         const wave = Math.exp(-(d * d) / 0.05) * fans
         const tw = 0.7 + 0.3 * Math.sin(t * 3 + cPh[i])
         const on = clamp01(fans * 1.6 - (cPh[i] / 6.28) * 0.6)
-        const b = (on * (tw + wave * 1.4) + roar * 0.8 * fans) * 1.25
+        // the near stand is seen almost edge-on, so its lights pile up on
+        // screen: dim them there or they overexpose and flood the bloom
+        const near = 1 - 0.72 * smooth(0.1, 0.95, Math.sin(cA[i]))
+        const b = (on * (tw + wave * 0.8) + roar * 0.5 * fans) * near * 1.7
         const gr = roar * fans
         crowd.col[i * 3] = (cCol[i * 3] * (1 - gr) + gold.r * gr) * b
         crowd.col[i * 3 + 1] = (cCol[i * 3 + 1] * (1 - gr) + gold.g * gr) * b
         crowd.col[i * 3 + 2] = (cCol[i * 3 + 2] * (1 - gr) + gold.b * gr) * b
         crowd.pos[i * 3 + 1] = cY[i] + wave * 0.06
-        crowd.size[i] = on > 0 ? 3.8 + wave * 2.2 : 0
+        crowd.size[i] = on > 0 ? 4.4 + wave * 1.2 * near : 0
       }
       crowd.flush()
 
@@ -199,6 +205,7 @@ function buildStadium(k, C) {
       }
       trail.end()
     },
+    resize(h) { crowd.resize(h) },
     dispose() { crowd.dispose() },
   }
 }
@@ -582,6 +589,8 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
   const kit = makeKit(0x050505)
   const model = BUILDERS[kind](kit, colors)
   pivot.add(model.group)
+  // a scene full of lights can ask for a softer bloom
+  if (model.bloom != null) bloom.strength = model.bloom
   const view = model.view
   const target = new Vector3(...view.target)
 
@@ -643,6 +652,7 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
     renderer.setSize(w, h, false)
     composer.setPixelRatio(renderer.getPixelRatio())
     composer.setSize(w, h)
+    model.resize?.(h)
     camera.aspect = w / h
     const dist = view.dist * Math.max(1, 1.25 / camera.aspect)
     camera.position.set(0, dist * (view.h ?? 0.42), dist * (view.z ?? 0.9))
