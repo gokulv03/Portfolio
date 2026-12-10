@@ -51,9 +51,10 @@ const Icon = ({ name }) => (
 export default function Header({ page = 'home', onNavigate }) {
   const [active, setActive] = useState('hero')
   const personal = page === 'personal'
+  const away = page !== 'home' // the personal page or a project's story
 
   useEffect(() => {
-    if (personal) return
+    if (away) return
     setActive('hero')
     const els = NAV.map((n) => document.getElementById(n.id)).filter(Boolean)
     if (!els.length) return
@@ -63,7 +64,7 @@ export default function Header({ page = 'home', onNavigate }) {
     )
     els.forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [personal])
+  }, [away])
 
   const go = (e, id) => {
     e.preventDefault()
@@ -78,8 +79,8 @@ export default function Header({ page = 'home', onNavigate }) {
     <>
       <a
         className="brand"
-        href={personal ? '/' : '#hero'}
-        onClick={(e) => (personal ? leave(e, 'home') : go(e, 'hero'))}
+        href={away ? '/' : '#hero'}
+        onClick={(e) => (away ? leave(e, 'home') : go(e, 'hero'))}
       >
         GV<i className="brand-dot" aria-hidden="true" />
       </a>
@@ -88,12 +89,12 @@ export default function Header({ page = 'home', onNavigate }) {
         <div
           className="navrail-inner"
           style={{
-            '--at': personal ? 1 : Math.max(0, NAV.findIndex((n) => n.id === active)),
+            '--at': away ? (personal ? 1 : 0) : Math.max(0, NAV.findIndex((n) => n.id === active)),
             '--past': personal ? 1 : 0,
           }}
         >
           <i className="navrail-point" aria-hidden="true" />
-          {personal ? (
+          {away ? (
             <a href="/" className="navrail-btn" onClick={(e) => leave(e, 'home')} aria-label="Back to the work">
               <Icon name="home" />
               <span className="navrail-tick" aria-hidden="true" />

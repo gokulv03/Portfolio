@@ -14,7 +14,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 const FLAGSHIP = [
   {
-    id: '01', mini: 'buck',
+    id: '01', mini: 'buck', story: 'buck', // opens as a page of its own (BuckStory)
     title: 'Buck Converter Layout Study', type: 'M.Sc. thesis · Ongoing',
     metric: '−40 dB noise, simulated', metricLabel: 'So far', role: 'Power electronics · EMC',
     desc: 'How PCB layout changes the conducted emissions of a 24 V to 12 V buck converter.',
@@ -96,13 +96,35 @@ const MORE = [
 
 const MINIS = FLAGSHIP.map((p) => p.mini)
 
-export default function Projects() {
+export default function Projects({ onStory }) {
   const sectionRef = useRef(null)
   const sceneRef = useRef(null)
   const [open, setOpen] = useState(null)
   const [active, setActive] = useState(FLAGSHIP[0])
   const [more, setMore] = useState(null)
   const wide = useMedia('(min-width: 1000px)')
+
+  // A project with a story is entered, not opened: its drawing grows towards
+  // the viewer while the rest of the page falls away, then the story begins.
+  const entering = useRef(false)
+  const enter = (p) => {
+    if (!p.story) { setOpen(p); return }
+    if (entering.current) return
+    entering.current = true
+    setActive(p)
+    const el = sectionRef.current
+    const frame = el.querySelector('.proj-view-frame')
+    if (!frame || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { onStory(p.story); return }
+    window.__lenis?.stop()
+    const r = frame.getBoundingClientRect()
+    gsap.to(el.querySelectorAll('.section-title, .under-title, .proj-index, .proj-view-meta, .scope-corner'), { opacity: 0, duration: 0.35 })
+    gsap.to(frame, {
+      x: window.innerWidth * 0.6 - (r.left + r.width / 2),
+      y: window.innerHeight * 0.5 - (r.top + r.height / 2),
+      scale: 2.1, borderColor: 'transparent', background: 'none', duration: 0.85, ease: 'power2.in',
+    })
+    setTimeout(() => onStory(p.story), 480)
+  }
 
   // Scroll scene (wide, tall-enough screens): the section holds while scroll
   // steps through the flagship projects, swapping the 3D miniature as it goes.
@@ -162,14 +184,14 @@ export default function Projects() {
             <button
               className={`proj-row${wide && active.id === p.id ? ' is-active' : ''}`}
               key={p.id}
-              onMouseEnter={() => setActive(p)}
+              onMouseEnter={() => { setActive(p); if (p.story) import('../three/buck.js') }}
               onFocus={() => setActive(p)}
-              onClick={() => setOpen(p)}
+              onClick={() => enter(p)}
             >
               <span className="proj-row-num">{p.id}</span>
               <span className="proj-row-title">{p.title}</span>
               <span className="proj-row-cat">{p.type}</span>
-              <span className="proj-row-go">View ↗</span>
+              <span className="proj-row-go">{p.story ? 'Enter →' : 'View ↗'}</span>
             </button>
           ))}
         </div>

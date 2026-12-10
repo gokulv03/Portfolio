@@ -13,16 +13,21 @@ import Projects          from './components/Projects.jsx'
 import Education         from './components/Education.jsx'
 import Contact           from './components/Contact.jsx'
 import Personal          from './components/Personal.jsx'
+import BuckStory         from './components/BuckStory.jsx'
 import Perf, { perfOn }  from './components/Perf.jsx'
 
-/* Two pages, no router: the work (/) and the personal page (/personal). */
-const PATHS = { home: '/', personal: '/personal' }
+/* A few pages, no router: the work (/), the personal page (/personal) and
+   the project stories (/work/…). */
+const PATHS = { home: '/', personal: '/personal', buck: '/work/buck-converter' }
 const TITLES = {
   home: 'Gokul Vemulapalli · Electrical Engineer',
   personal: 'Gokul Vemulapalli · Personal',
+  buck: 'One circuit, drawn twice · Gokul Vemulapalli',
 }
-const pageFromUrl = () =>
-  (window.location.pathname.replace(/\/+$/, '') === PATHS.personal ? 'personal' : 'home')
+const pageFromUrl = () => {
+  const path = window.location.pathname.replace(/\/+$/, '')
+  return Object.keys(PATHS).find((k) => k !== 'home' && PATHS[k] === path) || 'home'
+}
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -32,6 +37,7 @@ export default function App() {
   const [veil, setVeil] = useState(false) // black fade between the two pages
   const pageRef = useRef(page)
   pageRef.current = page
+  const homeAt = useRef(null) // where the work page was left, to come back to
 
   useLenis()
 
@@ -49,6 +55,7 @@ export default function App() {
   // going from one page to the other: fade to black, swap, fade back in
   const navigate = useCallback((to) => {
     if (to === pageRef.current) return
+    if (pageRef.current === 'home') homeAt.current = to === 'buck' ? window.scrollY : null
     setVeil(true)
     window.__lenis?.stop()
     setTimeout(() => {
@@ -67,11 +74,17 @@ export default function App() {
   // a page has just been swapped in: start it from the top and re-measure
   useEffect(() => {
     document.documentElement.classList.toggle('is-personal', page === 'personal')
+    document.documentElement.classList.toggle('is-story', page === 'buck')
     document.title = TITLES[page]
     window.scrollTo(0, 0)
     window.__lenis?.scrollTo(0, { immediate: true, force: true })
     const id = setTimeout(() => {
       ScrollTrigger.refresh()
+      // back from a project's story: return to the project list
+      if (page === 'home' && homeAt.current != null) {
+        window.__lenis?.scrollTo(homeAt.current, { immediate: true, force: true })
+        homeAt.current = null
+      }
       if (!document.documentElement.classList.contains('is-booting')) window.__lenis?.start()
       setVeil(false)
     }, 90)
@@ -86,6 +99,8 @@ export default function App() {
 
       {page === 'personal' ? (
         <Personal ready={ready} onHome={() => navigate('home')} />
+      ) : page === 'buck' ? (
+        <BuckStory ready={ready} onBack={() => navigate('home')} />
       ) : (
         <>
           {/* the surface the page sits on: a dark studio backdrop */}
@@ -94,7 +109,7 @@ export default function App() {
             <Hero ready={ready} />
             <Marquee />
             <About />
-            <Projects />
+            <Projects onStory={navigate} />
             <Education />
             <Contact />
           </main>
