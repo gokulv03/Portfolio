@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
-import ScrollTrigger from 'gsap/ScrollTrigger'
+import { useFilm } from '../hooks/useFilm'
 import SigLine from './SigLine.jsx'
+import StoryEnd from './StoryEnd.jsx'
 import { CUES, cycleAt, areaRatio, filterAt } from '../lib/buck.js'
-
-gsap.registerPlugin(ScrollTrigger)
 
 /**
  * BuckStory — the master's thesis as a film (/work/buck-converter). One board
@@ -39,78 +36,23 @@ const LABELS = [
   ['careless', 'Careless', CUES.both[0], 2],
 ]
 
-export default function BuckStory({ ready, onBack }) {
-  const filmRef = useRef(null)
-  const canvasRef = useRef(null)
-  const sceneRef = useRef(null)
-  const labelsRef = useRef(null)
-  const progressRef = useRef(0)
-  const [on, setOn] = useState(false)
+/* the readouts that run with the film */
+function play(p, film) {
+  const $ = (s) => film.querySelector(s)
+  const c = cycleAt(p), state = $('.bk-state')
+  $('.bk-time').textContent = c.us.toFixed(1)
+  state.textContent = c.on ? 'Switch closed' : 'Switch open'
+  state.classList.toggle('is-hot', c.on)
+  $('.bk-area').textContent = `${areaRatio(p).toFixed(1)}×`
+  const db = filterAt(Math.max(p, 0.5)) * 40
+  $('.bk-db').textContent = `−${Math.round(db)} dB`
+  $('.bk-after').style.transform = `scaleX(${(10 ** (-db / 20)).toFixed(4)})`
+}
 
-  /* the scene: loaded on demand; without WebGL the words stand alone */
-  useEffect(() => {
-    let cancelled = false
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    import('../three/buck.js').then(({ createBuckScene }) => {
-      if (cancelled || !canvasRef.current) return
-      const tags = [...labelsRef.current.children]
-      sceneRef.current = createBuckScene(canvasRef.current, {
-        reduce,
-        onFrame(at) {
-          LABELS.forEach(([key], i) => {
-            const [x, y] = at[key]
-            tags[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
-          })
-        },
-      })
-      sceneRef.current.setProgress(progressRef.current)
-      setOn(true)
-    }).catch(() => {})
-    return () => {
-      cancelled = true
-      sceneRef.current?.dispose()
-      sceneRef.current = null
-    }
-  }, [])
-
-  /* scroll plays it */
-  useEffect(() => {
-    const film = filmRef.current
-    const beats = [...film.querySelectorAll('.bk-beat')]
-    const tags = [...labelsRef.current.children]
-    const $ = (s) => film.querySelector(s)
-    const time = $('.bk-time'), state = $('.bk-state'), area = $('.bk-area'), db = $('.bk-db'), after = $('.bk-after')
-
-    const play = (p) => {
-      progressRef.current = p
-      sceneRef.current?.setProgress(p)
-      beats.forEach((el) => {
-        const [a, b] = CUES[el.dataset.cue]
-        // in over the first stretch, out over the last; the title starts shown
-        const inn = a === 0 ? 1 : Math.min(Math.max((p - a + 0.022) / 0.022, 0), 1)
-        const out = Math.min(Math.max((b + 0.018 - p) / 0.018, 0), 1)
-        const v = Math.min(inn, out)
-        el.style.opacity = v.toFixed(3)
-        el.style.transform = `translate3d(0, ${((1 - inn) * 26 - (1 - out) * 26).toFixed(1)}px, 0)`
-      })
-      LABELS.forEach(([, , a, b], i) => tags[i].classList.toggle('is-on', p >= a && p <= b))
-      const c = cycleAt(p)
-      time.textContent = c.us.toFixed(1)
-      state.textContent = c.on ? 'Switch closed' : 'Switch open'
-      state.classList.toggle('is-hot', c.on)
-      area.textContent = `${areaRatio(p).toFixed(1)}×`
-      const f = filterAt(Math.max(p, 0.5))
-      db.textContent = `−${Math.round(f * 40)} dB`
-      after.style.transform = `scaleX(${(10 ** (-(f * 40) / 20)).toFixed(4)})`
-    }
-    const st = ScrollTrigger.create({
-      trigger: film, start: 'top top', end: 'bottom bottom',
-      onUpdate: (self) => play(self.progress),
-      onRefresh: (self) => play(self.progress),
-    })
-    play(0)
-    return () => st.kill()
-  }, [])
+export default function BuckStory({ ready, onBack, onNext }) {
+  const { filmRef, canvasRef, labelsRef, on } = useFilm({
+    load: () => import('../three/buck.js'), cues: CUES, labels: LABELS, play,
+  })
 
   return (
     <main className={`buck${ready ? ' is-ready' : ''}`}>
@@ -224,9 +166,7 @@ export default function BuckStory({ ready, onBack }) {
           Deggendorf Institute of Technology. Designed and simulated in LTspice, drawn in KiCad.
           The board in this film is my illustration of the idea, not the finished layout.
         </p>
-        <a className="bk-back" href="/#projects" onClick={(e) => { e.preventDefault(); onBack() }}>
-          <span className="hero-cta-arrow" aria-hidden="true">←</span> Back to the work
-        </a>
+        <StoryEnd onBack={onBack} onNext={onNext} next="Electromagnetic Rail Launcher" href="/work/rail-launcher" />
       </section>
     </main>
   )

@@ -14,15 +14,18 @@ import Education         from './components/Education.jsx'
 import Contact           from './components/Contact.jsx'
 import Personal          from './components/Personal.jsx'
 import BuckStory         from './components/BuckStory.jsx'
+import RailStory         from './components/RailStory.jsx'
 import Perf, { perfOn }  from './components/Perf.jsx'
 
 /* A few pages, no router: the work (/), the personal page (/personal) and
    the project stories (/work/…). */
-const PATHS = { home: '/', personal: '/personal', buck: '/work/buck-converter' }
+const PATHS = { home: '/', personal: '/personal', buck: '/work/buck-converter', rail: '/work/rail-launcher' }
+const STORIES = { buck: [BuckStory, 'rail'], rail: [RailStory, 'buck'] } // and the one each leads on to
 const TITLES = {
   home: 'Gokul Vemulapalli · Electrical Engineer',
   personal: 'Gokul Vemulapalli · Personal',
   buck: 'One circuit, drawn twice · Gokul Vemulapalli',
+  rail: 'Fire only when told · Gokul Vemulapalli',
 }
 const pageFromUrl = () => {
   const path = window.location.pathname.replace(/\/+$/, '')
@@ -55,7 +58,8 @@ export default function App() {
   // going from one page to the other: fade to black, swap, fade back in
   const navigate = useCallback((to) => {
     if (to === pageRef.current) return
-    if (pageRef.current === 'home') homeAt.current = to === 'buck' ? window.scrollY : null
+    if (to === 'personal') homeAt.current = null
+    else if (pageRef.current === 'home') homeAt.current = window.scrollY
     setVeil(true)
     window.__lenis?.stop()
     setTimeout(() => {
@@ -74,7 +78,7 @@ export default function App() {
   // a page has just been swapped in: start it from the top and re-measure
   useEffect(() => {
     document.documentElement.classList.toggle('is-personal', page === 'personal')
-    document.documentElement.classList.toggle('is-story', page === 'buck')
+    document.documentElement.classList.toggle('is-story', page in STORIES)
     document.title = TITLES[page]
     window.scrollTo(0, 0)
     window.__lenis?.scrollTo(0, { immediate: true, force: true })
@@ -91,6 +95,8 @@ export default function App() {
     return () => clearTimeout(id)
   }, [page])
 
+  const [Story, nextStory] = STORIES[page] || []
+
   return (
     <MotionConfig reducedMotion="user">
       <Preloader onDone={onBootDone} />
@@ -99,8 +105,8 @@ export default function App() {
 
       {page === 'personal' ? (
         <Personal ready={ready} onHome={() => navigate('home')} />
-      ) : page === 'buck' ? (
-        <BuckStory ready={ready} onBack={() => navigate('home')} />
+      ) : Story ? (
+        <Story key={page} ready={ready} onBack={() => navigate('home')} onNext={() => navigate(nextStory)} />
       ) : (
         <>
           {/* the surface the page sits on: a dark studio backdrop */}

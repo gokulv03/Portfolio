@@ -28,7 +28,7 @@ const FLAGSHIP = [
     tags: ['Buck converter', 'LTspice', 'KiCad', 'EMI / EMC', 'PCB layout'], repo: null,
   },
   {
-    id: '02', mini: 'rail',
+    id: '02', mini: 'rail', story: 'rail',
     title: 'Electromagnetic Rail Launcher', type: 'Academic · 2023',
     metric: '50+ cycles validated', role: 'Embedded firmware · State machines',
     desc: 'A safety-critical control core for a high-current electromagnetic actuator.',
@@ -94,6 +94,8 @@ const MORE = [
   },
 ]
 
+// fetched on hover, so a story's picture is ready when it is entered
+const STORY_SCENES = { buck: () => import('../three/buck.js'), rail: () => import('../three/rail.js') }
 const MINIS = FLAGSHIP.map((p) => p.mini)
 
 export default function Projects({ onStory }) {
@@ -184,7 +186,7 @@ export default function Projects({ onStory }) {
             <button
               className={`proj-row${wide && active.id === p.id ? ' is-active' : ''}`}
               key={p.id}
-              onMouseEnter={() => { setActive(p); if (p.story) import('../three/buck.js') }}
+              onMouseEnter={() => { setActive(p); STORY_SCENES[p.story]?.() }}
               onFocus={() => setActive(p)}
               onClick={() => enter(p)}
             >

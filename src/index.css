@@ -2239,3 +2239,54 @@ html.is-story .backdrop { display: none; }
   .bk-bars span { margin-bottom: 0.2rem; font-size: 0.74rem; line-height: 1.3; }
   .bk-label.is-careful b, .bk-label.is-careless b { transform: translate(-70%, 12px); font-size: 1.25rem; }
 }
+
+/* the way on from a story */
+.bk-ways { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 2rem; margin-top: clamp(2.5rem, 7vh, 4.5rem); }
+.bk-ways .bk-back { margin-top: 0; }
+.bk-next { color: var(--t1); text-decoration: none; text-align: right; }
+.bk-next small { display: block; font-size: 0.82rem; color: var(--t3); }
+.bk-next span { font-family: var(--name); font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1.2; }
+.bk-next:hover span { color: var(--sig-br); }
+.bk-next .hero-cta-arrow { display: inline-block; }
+.bk-next:hover .hero-cta-arrow { transform: translateX(5px); }
+
+/* ── The rail launcher story (/work/rail-launcher, RailStory.jsx): the same
+      film, framed wide, with the words along the bottom of the screen ── */
+.rail .bk-film { height: 1000vh; }
+.rl-flash { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 48%, rgba(255, 236, 226, 0.9), rgba(224, 58, 76, 0.45) 38%, transparent 78%); }
+.is-fired .rl-flash { animation: rl-flash 0.75s cubic-bezier(0.1, 0.7, 0.3, 1) 0.06s; }
+@keyframes rl-flash { 0% { opacity: 0.75; } 100% { opacity: 0; } }
+/* the words after the shot wait for it to be over */
+.is-gone > * { opacity: 0; transform: translateY(14px); transition: opacity 0.15s, transform 0.15s; }
+.is-fired .is-gone > * { opacity: 1; transform: none; transition: opacity 0.7s ease 1.1s, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.1s; }
+.is-fired .is-gone > .bk-text { transition-delay: 1.9s; }
+.bk-label.is-s0 b, .bk-label.is-s1 b, .bk-label.is-s2 b, .bk-label.is-s3 b { transform: translate(-50%, 4px); }
+.bk-label.is-hall b { transform: translate(calc(-100% - 12px), -50%); }
+.rl-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(2.5rem, 7vw, 6rem); margin-top: 0; }
+
+@media (min-width: 881px) {
+  .rail .bk-screen::after { background: linear-gradient(to top, rgba(5, 6, 8, 0.92) 0%, rgba(5, 6, 8, 0.78) 24%, transparent 42%); }
+  .rail .bk-beat {
+    top: auto;
+    bottom: 9vh;
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+  .rail .bk-beat .bk-text { max-width: 30rem; padding-bottom: 0.3rem; }
+  .rail .bk-hint { display: block; }
+}
+.rail .bk-beat.is-hush { display: flex; justify-content: center; align-items: center; }
+.is-hush p { font-family: var(--name); font-style: italic; font-size: clamp(1.5rem, 2.6vw, 2.1rem); color: var(--t1); text-align: center; }
+@media (max-width: 880px) {
+  .rail .bk-beat.is-hush { justify-content: flex-start; padding-top: 20vh; }
+  .rl-list { grid-template-columns: 1fr; }
+  .bk-label.is-hall b { transform: translate(0, -230%); }
+  .bk-next { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-fired .rl-flash { animation: none; }
+  .is-gone > *, .is-fired .is-gone > * { transition: none; }
+}

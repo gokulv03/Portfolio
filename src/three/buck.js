@@ -1,12 +1,6 @@
-import {
-  WebGLRenderer, Scene, PerspectiveCamera, Group, BoxGeometry, CylinderGeometry,
-  Vector2, Vector3, Color, WebGLRenderTarget, HalfFloatType, BufferGeometry, BufferAttribute, DoubleSide, AdditiveBlending,
-} from 'three'
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
-import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
+import { Group, BoxGeometry, CylinderGeometry, Color, BufferGeometry, BufferAttribute, DoubleSide } from 'three'
+import { place, dynLines, smooth, COOL } from './stage.js'
+import { createFilm, dynStrips, flow, lerp } from './film.js'
 import { CUES, cycleAt, layoutAt, filterAt, loopPath, areaOf, CAREFUL, CARELESS, VIN, SW } from '../lib/buck.js'
 
 /**
@@ -23,8 +17,6 @@ const RED = 0xe03a4c
 const WARM = 0xf3ece2
 const TOP = 0.035
 const Y = TOP + 0.006
-const clamp01 = (x) => Math.min(Math.max(x, 0), 1)
-const lerp = (a, b, t) => a + (b - a) * t
 
 /* a flat copper track that can be reshaped every frame */
 function ribbon(k, parent, color, width, maxSegs = 28) {
@@ -51,60 +43,6 @@ function ribbon(k, parent, color, width, maxSegs = 28) {
       attr.needsUpdate = true
       geo.setDrawRange(0, n)
     },
-  }
-}
-
-/* flat strips lying on the board, rewritten every frame, each end with its own
-   brightness: the moving current. Wider than a line, so it reads up close. */
-function dynStrips(k, parent, max, width) {
-  const geo = new BufferGeometry()
-  const pos = new BufferAttribute(new Float32Array(max * 18), 3)
-  const col = new BufferAttribute(new Float32Array(max * 18), 3)
-  geo.setAttribute('position', pos)
-  geo.setAttribute('color', col)
-  const mat = k.solid(0xffffff, 1)
-  mat.vertexColors = true
-  mat.side = DoubleSide
-  mat.blending = AdditiveBlending
-  mat.depthWrite = false
-  const obj = k.mesh(geo, mat)
-  obj.frustumCulled = false
-  parent.add(obj)
-  let n = 0
-  return {
-    begin() { n = 0 },
-    seg(x0, y0, z0, x1, y1, z1, c, f0, f1) {
-      if (n + 6 > max * 6) return
-      const len = Math.hypot(x1 - x0, z1 - z0) || 1
-      const nx = (-(z1 - z0) / len) * width / 2, nz = ((x1 - x0) / len) * width / 2
-      const put = (x, y, z, f) => { pos.setXYZ(n, x, y, z); col.setXYZ(n++, c.r * f, c.g * f, c.b * f) }
-      put(x0 + nx, y0, z0 + nz, f0); put(x0 - nx, y0, z0 - nz, f0); put(x1 + nx, y1, z1 + nz, f1)
-      put(x1 + nx, y1, z1 + nz, f1); put(x0 - nx, y0, z0 - nz, f0); put(x1 - nx, y1, z1 - nz, f1)
-    },
-    end() { pos.needsUpdate = true; col.needsUpdate = true; geo.setDrawRange(0, n) },
-  }
-}
-
-/* short bright dashes running along a path */
-function flow(dyn, path, offset, color, gain, y, spacing = 0.34, len = 0.16) {
-  if (gain <= 0.01) return
-  let at = 0
-  for (let i = 0; i < path.length - 1; i++) {
-    const [x0, z0] = path[i], [x1, z1] = path[i + 1]
-    const L = Math.hypot(x1 - x0, z1 - z0)
-    if (L < 1e-5) continue
-    // every dash that overlaps this segment
-    for (let m = Math.floor((at - offset - len) / spacing); m * spacing + offset < at + L; m++) {
-      const head = m * spacing + offset + len, tail = head - len
-      const a = Math.max(tail, at), b = Math.min(head, at + L)
-      if (b <= a) continue
-      const ua = (a - at) / L, ub = (b - at) / L
-      dyn.seg(
-        x0 + (x1 - x0) * ua, y, z0 + (z1 - z0) * ua, x0 + (x1 - x0) * ub, y, z0 + (z1 - z0) * ub,
-        color, ((a - tail) / len) * gain, ((b - tail) / len) * gain,
-      )
-    }
-    at += L
   }
 }
 
@@ -215,16 +153,6 @@ const SHOTS = [
   [0.92, [5.2, 6.4, 6.4], [0, 0, -1.4]],
   [1.00, [5.6, 6.0, 6.0], [0, 0, -1.4]],
 ]
-const va = new Vector3(), vb = new Vector3()
-function shotAt(p, pos, tgt) {
-  let i = 0
-  while (i < SHOTS.length - 2 && p > SHOTS[i + 1][0]) i++
-  const [pa, a0, a1] = SHOTS[i], [pb, b0, b1] = SHOTS[i + 1]
-  const u = smooth(pa, pb, p)
-  pos.lerpVectors(va.fromArray(a0), vb.fromArray(b0), u)
-  tgt.lerpVectors(va.fromArray(a1), vb.fromArray(b1), u)
-}
-
 /* points the page hangs its labels on */
 const MARKS = (careful) => ({
   switch: [-0.15, TOP + 0.16, -0.1],
@@ -238,19 +166,7 @@ const MARKS = (careful) => ({
   careless: [1.8, 0, -2.45],
 })
 
-export function createBuckScene(canvas, { reduce = false, onFrame } = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
-  renderer.setClearColor(0x000000, 0)
-  const scene = new Scene()
-  const camera = new PerspectiveCamera(30, 1, 0.1, 80)
-  const rt = new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4 })
-  const composer = new EffectComposer(renderer, rt)
-  composer.addPass(new RenderPass(scene, camera))
-  const bloom = new UnrealBloomPass(new Vector2(2, 2), 0.5, 0.45, 0.35)
-  composer.addPass(bloom)
-  composer.addPass(new OutputPass())
-
-  const k = makeKit(0x050608)
+function build(k, scene) {
   const red = new Color(RED), warm = new Color(WARM), cool = new Color(COOL)
   const mix = new Color()
 
@@ -279,20 +195,15 @@ export function createBuckScene(canvas, { reduce = false, onFrame } = {}) {
   const outPath = [[SW[0], SW[1]], [0.34, SW[1]], [0.34, -0.1], [1.46, -0.1]]
   const inPath = [[-1.46, -0.1], [-0.66, -0.1], [-0.66, VIN[1]], VIN, [VIN[0], 0], [SW[0], 0], SW]
 
-  let progress = 0
-  let W = 1, H = 1, spread = 1
-  let px = 0, py = 0, tx = 0, ty = 0
-  let running = false, visible = false, raf = 0
-  const clock = { t: 0, last: 0 }
-  const pos = new Vector3(), tgt = new Vector3(), tmp = new Vector3()
+  let c = CAREFUL.cin, d = CAREFUL.diode
 
-  const draw = () => {
-    const p = progress, t = reduce ? 0.4 : clock.t
+  const update = ({ p, t, reduce }) => {
     const within = (a, b, f = 0.03) => smooth(a, a + f, p) * (1 - smooth(b - f, b, p))
 
     /* layout and filter */
     const s = layoutAt(p)
-    const { path, c, d } = main.setLayout(s)
+    const { path, ...at } = main.setLayout(s)
+    c = at.c; d = at.d
     const open = (areaOf(path) - baseArea) / (worstArea - baseArea) // 0 careful, 1 careless
     const f = filterAt(p)
     main.filter.visible = f > 0.001
@@ -390,93 +301,17 @@ export function createBuckScene(canvas, { reduce = false, onFrame } = {}) {
     twin.group.visible = two > 0.001
     twin.setOpacity(two)
     twin.loop.mat.opacity = two * (0.45 + 0.2 * beat)
-
-    /* camera: the film's shot, plus a little of the pointer */
-    px += (tx - px) * 0.06
-    py += (ty - py) * 0.06
-    shotAt(p, pos, tgt)
-    const rel = tmp.subVectors(pos, tgt).multiplyScalar(spread)
-    const yaw = px * 0.09 + (reduce ? 0 : Math.sin(t * 0.25) * 0.04)
-    const cs = Math.cos(yaw), sn = Math.sin(yaw)
-    camera.position.set(tgt.x + rel.x * cs + rel.z * sn, tgt.y + rel.y * (1 + py * 0.06), tgt.z - rel.x * sn + rel.z * cs)
-    camera.lookAt(tgt)
-    composer.render()
-
-    if (onFrame) {
-      camera.updateMatrixWorld()
-      const m = MARKS({ c, d }), out = {}
-      for (const key in m) {
-        tmp.fromArray(m[key]).project(camera)
-        out[key] = [((tmp.x + 1) / 2) * W, ((1 - tmp.y) / 2) * H]
-      }
-      onFrame(out)
-    }
   }
 
-  const loop = (now) => {
-    if (!running) return
-    raf = requestAnimationFrame(loop)
-    clock.t += Math.min((now - clock.last) / 1000, 0.05)
-    clock.last = now
-    draw()
-  }
-  const sync = () => {
-    const should = visible && !document.hidden && !reduce
-    if (should && !running) {
-      running = true
-      clock.last = performance.now()
-      raf = requestAnimationFrame(loop)
-    } else if (!should && running) {
-      running = false
-      cancelAnimationFrame(raf)
-    }
-  }
-  const resize = () => {
-    W = canvas.clientWidth; H = canvas.clientHeight
-    if (!W || !H) return
-    // full-screen bloom: hold the pixel count to about 3.2 million
-    const pr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(3.2e6 / (W * H)))
-    renderer.setPixelRatio(pr)
-    renderer.setSize(W, H, false)
-    composer.setPixelRatio(pr)
-    composer.setSize(W, H)
-    camera.aspect = W / H
-    // the words sit on the left (above, on narrow screens), so the picture's
-    // centre moves to the space they leave
-    const wide = W > 880
-    spread = wide ? Math.max(1, 1.55 / camera.aspect) : Math.min(2, Math.max(1.15, 0.95 / camera.aspect))
-    camera.setViewOffset(W, H, wide ? -W * 0.2 : 0, wide ? 0 : -H * 0.21, W, H)
-    camera.updateProjectionMatrix()
-    if (!running) draw()
-  }
-  const onPointer = (e) => {
-    if (e.pointerType === 'touch') return
-    tx = (e.clientX / window.innerWidth) * 2 - 1
-    ty = (e.clientY / window.innerHeight) * 2 - 1
-  }
-
-  window.addEventListener('pointermove', onPointer, { passive: true })
-  document.addEventListener('visibilitychange', sync)
-  const ro = new ResizeObserver(resize)
-  ro.observe(canvas)
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync() })
-  io.observe(canvas)
-  resize()
-
-  return {
-    setProgress(p) { progress = clamp01(p); if (!running) draw() },
-    dispose() {
-      running = false
-      cancelAnimationFrame(raf)
-      window.removeEventListener('pointermove', onPointer)
-      document.removeEventListener('visibilitychange', sync)
-      ro.disconnect()
-      io.disconnect()
-      k.dispose()
-      bloom.dispose()
-      composer.dispose()
-      rt.dispose()
-      renderer.dispose()
-    },
-  }
+  return { shots: SHOTS, update, marks: () => MARKS({ c, d }) }
 }
+
+export const createScene = (canvas, opts) => createFilm(canvas, {
+  ...opts,
+  build,
+  // the words sit on the left (above, on narrow screens), so the picture's
+  // centre moves to the space they leave
+  frame: (wide, aspect) => (wide
+    ? { x: -0.2, y: 0, spread: Math.max(1, 1.55 / aspect) }
+    : { x: 0, y: -0.21, spread: Math.min(2, Math.max(1.15, 0.95 / aspect)) }),
+})
