@@ -127,7 +127,7 @@ export default function RailStory({ ready, onBack, onNext }) {
           Academic project, 2023. Written in C on an STM32. The launcher in this film is an
           illustration of how it works, not a drawing of the hardware.
         </p>
-        <StoryEnd onBack={onBack} onNext={onNext} next="Buck Converter Layout Study" href="/work/buck-converter" />
+        <StoryEnd onBack={onBack} onNext={onNext} next="V2V Visible-Light Communication" href="/work/v2v-light" />
       </section>
     </main>
   )

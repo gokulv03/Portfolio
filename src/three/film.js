@@ -20,6 +20,7 @@ import { makeKit, smooth } from './stage.js'
  *     update({ p, t, dt, reduce })   draw one frame
  *     marks()  { name: [x, y, z] }   points the page hangs its labels on
  *     shake()  optional [x, y] added to the camera
+ *     set(v)   optional, takes the page's `value` (see useFilm)
  *   }
  *   frame(wide, aspect) -> { x, y, spread }   where the words leave room
  *              (fractions of the screen) and how far the camera stands back
@@ -141,6 +142,8 @@ export function createFilm(canvas, { build, frame, reduce = false, onFrame, bloo
   resize()
 
   return {
+    /* something the page decides, such as the words a story sends */
+    set(v) { story.set?.(v); if (!running) draw() },
     setProgress(p) { progress = clamp01(p); if (!running) draw() },
     dispose() {
       running = false

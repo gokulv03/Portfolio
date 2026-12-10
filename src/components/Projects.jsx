@@ -42,7 +42,7 @@ const FLAGSHIP = [
     tags: ['STM32', 'C', 'State Machine', 'Hall-Effect', 'EMI'], repo: null,
   },
   {
-    id: '03', mini: 'v2v',
+    id: '03', mini: 'v2v', story: 'v2v',
     title: 'V2V Visible-Light Communication', type: 'Academic · 2023',
     metric: '95% detection accuracy', role: 'Embedded firmware · DSP',
     desc: 'A vehicle-to-vehicle data link carried over visible light.',
@@ -95,7 +95,7 @@ const MORE = [
 ]
 
 // fetched on hover, so a story's picture is ready when it is entered
-const STORY_SCENES = { buck: () => import('../three/buck.js'), rail: () => import('../three/rail.js') }
+const STORY_SCENES = { buck: () => import('../three/buck.js'), rail: () => import('../three/rail.js'), v2v: () => import('../three/v2v.js') }
 const MINIS = FLAGSHIP.map((p) => p.mini)
 
 export default function Projects({ onStory }) {

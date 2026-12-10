@@ -2290,3 +2290,66 @@ html.is-story .backdrop { display: none; }
   .is-fired .rl-flash { animation: none; }
   .is-gone > *, .is-fired .is-gone > * { transition: none; }
 }
+
+/* ── The light link story (/work/v2v-light, V2VStory.jsx): a road at night in
+      the lower half of the screen, the words centred in the sky above it ── */
+.v2v .bk-film { height: 1050vh; }
+.vl-rx {
+  position: absolute;
+  left: 0; top: 0;
+  z-index: 2;
+  font-family: var(--name);
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  line-height: 1;
+  color: var(--t1);
+  white-space: pre;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  will-change: transform;
+  translate: -50% -100%;
+}
+.vl-rx.is-on { opacity: 1; }
+.vl-form { display: flex; align-items: baseline; gap: 1.4rem; pointer-events: auto; border-bottom: 1px solid var(--line-2); transition: border-color 0.3s; }
+.vl-form:focus-within { border-color: var(--sig); }
+.vl-form input {
+  width: 8.2em;
+  max-width: 62vw;
+  padding: 0.1em 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-family: var(--name);
+  font-style: italic;
+  font-size: clamp(2.2rem, 4vw, 3.4rem);
+  line-height: 1.15;
+  color: var(--t1);
+  caret-color: var(--sig);
+}
+.vl-form input::placeholder { color: var(--t3); }
+.vl-form input::selection { background: var(--sig-deep); }
+.vl-form button { padding: 0.8rem 0; border: 0; background: none; font: inherit; color: var(--sig-br); cursor: pointer; white-space: nowrap; }
+.vl-form button:hover { color: var(--t1); }
+.vl-form button:focus-visible { outline: 1px solid var(--sig); outline-offset: 4px; }
+.vl-letters { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9rem 1.5rem; }
+.vl-letters li { display: grid; justify-items: center; gap: 0.3rem; }
+.vl-letters b { font-family: var(--name); font-weight: 400; font-size: 2.4rem; line-height: 1; color: var(--t2); transition: color 0.4s; }
+.vl-letters span { font-family: var(--mono); font-size: 0.78rem; color: var(--sig-br); opacity: 0; transform: translateY(-6px); transition: opacity 0.35s, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.vl-letters .is-on b { color: var(--t1); }
+.vl-letters .is-on span { opacity: 1; transform: none; }
+.vl-rhythm { width: min(34rem, 100%); overflow: visible; }
+.vl-rhythm text { font-family: var(--mono); font-size: 11px; fill: var(--t1); text-anchor: middle; }
+.vl-cell { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vl-wave { fill: none; stroke: var(--sig); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.vl-got { overflow-wrap: anywhere; }
+@media (min-width: 881px) {
+  .v2v .bk-screen::after { background: linear-gradient(to bottom, rgba(5, 6, 8, 0.85) 0%, rgba(5, 6, 8, 0.6) 34%, transparent 52%); }
+  .v2v .bk-beat { max-width: none; justify-content: flex-start; align-items: center; padding-top: 11vh; text-align: center; }
+  .v2v .bk-beat .bk-text { max-width: 33rem; }
+  .v2v .bk-beat.is-title { padding-top: 13vh; }
+}
+@media (max-width: 880px) {
+  .vl-letters { justify-content: flex-start; gap: 0.6rem 1.1rem; }
+  .vl-letters b { font-size: 1.7rem; }
+  .vl-letters span { font-size: 0.72rem; }
+  .vl-form { width: 100%; justify-content: space-between; }
+}
