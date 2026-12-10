@@ -33,7 +33,7 @@ export default function RailStory({ ready, onBack, onNext }) {
   })
 
   return (
-    <main className={`buck rail${ready ? ' is-ready' : ''}`}>
+    <main id="content" className={`buck rail${ready ? ' is-ready' : ''}`}>
       <section className="bk-film" ref={filmRef}>
         <div className="bk-screen">
           <canvas

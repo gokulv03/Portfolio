@@ -79,7 +79,7 @@ export default function V2VStory({ ready, onBack, onNext }) {
   const first = [...msg].find((c) => c !== ' ')
 
   return (
-    <main className={`buck v2v${ready ? ' is-ready' : ''}`}>
+    <main id="content" className={`buck v2v${ready ? ' is-ready' : ''}`}>
       <section className="bk-film" ref={filmRef}>
         <div className="bk-screen">
           <canvas

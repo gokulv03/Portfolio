@@ -48,13 +48,13 @@ const Icon = ({ name }) => (
  * as the page scrolls. The current entry is named beside it; hovering the
  * rail names them all. On phones it is a bottom bar of icons.
  */
-export default function Header({ page = 'home', onNavigate }) {
+export default function Header({ page = 'home', loaded, onNavigate }) {
   const [active, setActive] = useState('hero')
   const personal = page === 'personal'
   const away = page !== 'home' // the personal page or a project's story
 
   useEffect(() => {
-    if (away) return
+    if (away || !loaded) return
     setActive('hero')
     const els = NAV.map((n) => document.getElementById(n.id)).filter(Boolean)
     if (!els.length) return
@@ -64,7 +64,7 @@ export default function Header({ page = 'home', onNavigate }) {
     )
     els.forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [away])
+  }, [away, loaded])
 
   const go = (e, id) => {
     e.preventDefault()

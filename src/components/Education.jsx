@@ -49,7 +49,7 @@ export default function Education() {
         })
       })
 
-      // the amber line draws down the timeline as you scroll past it
+      // the line draws down the timeline as you scroll past it
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.querySelectorAll('.edu-fill').forEach((fill) => {
           gsap.fromTo(fill, { scaleY: 0 }, {

@@ -495,7 +495,8 @@ const BUILDERS = {
 export function createStage(canvas, {
   kind = 'mcu', reduce = false, fill = 0x060607, accent = 0xe03a4c, threshold = 0.4,
 } = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  // edges are smoothed in the composer's own target; doing it twice costs frames
+  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.setClearColor(0x000000, 0)
 

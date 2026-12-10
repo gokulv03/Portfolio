@@ -3,38 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Gokul Vemulapalli · Electrical Engineer</title>
-    <meta
-      name="description"
-      content="M.Sc. EE candidate at DIT Germany · Thesis in power electronics and EMI · Background in embedded firmware and PLC/SCADA · Open to working student roles"
-    />
+    <!--page-->
     <meta name="theme-color" content="#050608" />
     <meta name="author" content="Gokul Vemulapalli" />
 
-    <!-- Favicon: amber signal dot on scope-black, inline so there's no extra request / 404 -->
+    <!-- Favicon: crimson signal dot on scope-black, inline so there's no extra request / 404 -->
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050608'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%23c01c30'/%3E%3C/svg%3E"
     />
 
-    <!-- Social preview -->
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Gokul Vemulapalli · Electrical Engineer" />
-    <meta
-      property="og:description"
-      content="Master's thesis in power electronics and EMI, with a background in embedded firmware and PLC/SCADA. Open to working student roles."
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
-      rel="stylesheet"
-    />
+    <!--fonts-->
+    <style>
+      /* the first thing to appear, before any of the site has loaded: the
+         point the preloader starts from (see .boot-point in index.css) */
+      html { background: #050608; }
+      .boot-still { position: fixed; left: 50%; top: 40%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; opacity: 0.6; transform: scale(0.3); background: radial-gradient(circle, #fff 0%, rgba(255, 196, 202, 0.95) 14%, rgba(224, 58, 76, 0.45) 34%, transparent 70%); }
+      @media (min-width: 721px) { .boot-still { left: calc(50% + 48px); } }
+      noscript { display: block; padding: 60vh 2rem 2rem; text-align: center; font-family: system-ui, sans-serif; color: #f5f2ed; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><i class="boot-still"></i></div>
+    <noscript>This site draws itself with JavaScript. Please switch it on to see the work.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

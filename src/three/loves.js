@@ -8,6 +8,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, place, dynLines, smooth, COOL } from './stage.js'
+import { createPace, paceScale } from '../lib/pace.js'
 import { carAt, leaderAt, MONZA, CORNERS, SECTORS, SPEED_TRAP } from '../lib/race.js'
 import { RALLY, POINT_AT, rallyAt } from '../lib/plays.js'
 import { HOME, PLACES, tripAt } from '../lib/travel.js'
@@ -64,7 +65,7 @@ function glowPoints(n) {
     obj, pos, col, size,
     flush() { for (const k of ['position', 'color', 'size']) geo.attributes[k].needsUpdate = true },
     // keep the lights in proportion to the canvas, or a small one overexposes
-    resize(h) { mat.uniforms.uScale.value = 7 * Math.min(window.devicePixelRatio || 1, 1.5) * Math.min(h / 774, 1.2) },
+    resize(h, pr) { mat.uniforms.uScale.value = 7 * pr * Math.min(h / 774, 1.2) },
     dispose() { geo.dispose(); mat.dispose() },
   }
 }
@@ -205,7 +206,7 @@ function buildStadium(k, C) {
       }
       trail.end()
     },
-    resize(h) { crowd.resize(h) },
+    resize(h, pr) { crowd.resize(h, pr) },
     dispose() { crowd.dispose() },
   }
 }
@@ -567,7 +568,8 @@ function buildF1(k, C) {
 const BUILDERS = { stadium: buildStadium, volley: buildVolley, f1: buildF1, globe: buildGlobe }
 
 export function createLoveScene(canvas, { kind, colors, reduce = false, onMarkers }) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  // edges are smoothed in the composer's own target; doing it twice costs frames
+  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' })
   // 1.5x is indistinguishable for thin glowing lines and saves ~45% of the
   // pixels the bloom has to chew through on retina screens
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
@@ -631,9 +633,11 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
   const loop = (now) => {
     if (!running) return
     raf = requestAnimationFrame(loop)
-    clock.t += Math.min((now - clock.last) / 1000, 0.05)
+    const gap = now - clock.last
+    clock.t += Math.min(gap / 1000, 0.05)
     clock.last = now
     draw()
+    pace(gap)
   }
   const sync = () => {
     const should = visible && !document.hidden
@@ -649,10 +653,11 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * paceScale())
     renderer.setSize(w, h, false)
     composer.setPixelRatio(renderer.getPixelRatio())
     composer.setSize(w, h)
-    model.resize?.(h)
+    model.resize?.(h, renderer.getPixelRatio())
     camera.aspect = w / h
     const dist = view.dist * Math.max(1, 1.25 / camera.aspect)
     camera.position.set(0, dist * (view.h ?? 0.42), dist * (view.z ?? 0.9))
@@ -660,6 +665,7 @@ export function createLoveScene(canvas, { kind, colors, reduce = false, onMarker
     camera.updateProjectionMatrix()
     if (!running) draw()
   }
+  const pace = createPace(resize)
   const onPointer = (e) => {
     tx = (e.clientX / window.innerWidth) * 2 - 1
     ty = (e.clientY / window.innerHeight) * 2 - 1

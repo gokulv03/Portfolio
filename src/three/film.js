@@ -7,6 +7,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { makeKit, smooth } from './stage.js'
+import { createPace, paceScale } from '../lib/pace.js'
 
 /**
  * film — what the project stories (/work/…) share: a full-screen canvas, a
@@ -29,7 +30,8 @@ export const clamp01 = (x) => Math.min(Math.max(x, 0), 1)
 export const lerp = (a, b, t) => a + (b - a) * t
 
 export function createFilm(canvas, { build, frame, reduce = false, onFrame, bloom: glow = [0.5, 0.45, 0.35] }) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
+  // edges are smoothed in the composer's own target; doing it twice costs frames
+  const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' })
   renderer.setClearColor(0x000000, 0)
   const scene = new Scene()
   const camera = new PerspectiveCamera(30, 1, 0.1, 120)
@@ -96,10 +98,12 @@ export function createFilm(canvas, { build, frame, reduce = false, onFrame, bloo
   const loop = (now) => {
     if (!running) return
     raf = requestAnimationFrame(loop)
-    const dt = Math.min((now - clock.last) / 1000, 0.05)
+    const gap = now - clock.last
+    const dt = Math.min(gap / 1000, 0.05)
     clock.t += dt
     clock.last = now
     draw(dt)
+    pace(gap)
   }
   const sync = () => {
     const should = visible && !document.hidden && !reduce
@@ -116,7 +120,7 @@ export function createFilm(canvas, { build, frame, reduce = false, onFrame, bloo
     W = canvas.clientWidth; H = canvas.clientHeight
     if (!W || !H) return
     // full-screen bloom: hold the pixel count to about 3.2 million
-    const pr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(3.2e6 / (W * H)))
+    const pr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(3.2e6 / (W * H))) * paceScale()
     renderer.setPixelRatio(pr)
     renderer.setSize(W, H, false)
     composer.setPixelRatio(pr)
@@ -127,6 +131,7 @@ export function createFilm(canvas, { build, frame, reduce = false, onFrame, bloo
     camera.updateProjectionMatrix()
     if (!running) draw()
   }
+  const pace = createPace(resize)
   const onPointer = (e) => {
     if (e.pointerType === 'touch') return
     tx = (e.clientX / window.innerWidth) * 2 - 1

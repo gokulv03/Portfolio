@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { opened } from '../lib/opened.js'
 
 /**
  * Miniature — a small draggable 3D model (see src/three/stage.js).
@@ -36,7 +37,7 @@ const Miniature = forwardRef(function Miniature(
   useEffect(() => {
     let cancelled = false
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    import('../three/stage.js')
+    opened.then(() => import('../three/stage.js'))
       .then(({ createStage }) => {
         if (cancelled || !canvasRef.current) return
         const stage = createStage(canvasRef.current, { kind: kindRef.current, reduce, fill, accent, threshold })

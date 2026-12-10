@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import gsap from 'gsap'
 import ScrollTrigger from 'gsap/ScrollTrigger'
 import HeroScene from './HeroScene.jsx'
@@ -207,13 +206,6 @@ export default function Hero({ ready }) {
     }
   }, [ready])
 
-  const hidden = { opacity: 0, y: 16 }
-  const fade = (d) => ({
-    initial: hidden,
-    animate: ready ? { opacity: 1, y: 0 } : hidden,
-    transition: { duration: 0.7, delay: d, ease: [0.16, 1, 0.3, 1] },
-  })
-
   const scrollTo = (id) => (e) => {
     e.preventDefault()
     window.__lenis?.scrollTo(id, { offset: -40, duration: 1.3 })
@@ -231,14 +223,9 @@ export default function Hero({ ready }) {
           CSS orb when WebGL is unavailable */}
       <div className="orb-stage" ref={orbRef} aria-hidden="true">
         {sceneFailed && (
-          <motion.div
-            className="orb-grow"
-            initial={{ opacity: 0, scale: 0.02 }}
-            animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.02 }}
-            transition={{ scale: { duration: 1.8, ease: [0.16, 1, 0.3, 1] }, opacity: { duration: 0.3 } }}
-          >
+          <div className="orb-grow">
             <Orb probe={probe} />
-          </motion.div>
+          </div>
         )}
       </div>
 
@@ -258,25 +245,25 @@ export default function Hero({ ready }) {
 
       {/* framing details, as on an instrument face or an editorial page */}
       <div className="hero-frame">
-        <motion.div className="hero-corner hero-corner-tr" {...fade(0.9)}>
+        <div className="hero-corner hero-corner-tr" style={{ '--d': '0.9s' }}>
           <span className="hero-corner-role"><Decode text="Electrical engineer" active={ready} /></span>
           <span className="hero-corner-dim">Nürnberg, DE · {time} local</span>
-        </motion.div>
-        <motion.div className="hero-corner hero-corner-br" {...fade(1.05)}>
+        </div>
+        <div className="hero-corner hero-corner-br" style={{ '--d': '1.05s' }}>
           <i className="status-dot" aria-hidden="true" />
           <span>Open to working student roles</span>
-        </motion.div>
-        <motion.div className="hero-actions" {...fade(0.75)}>
+        </div>
+        <div className="hero-actions" style={{ '--d': '0.75s' }}>
           <a className="hero-cta" href="#contact" onClick={scrollTo('#contact')}>
             <span>Get in touch</span>
             <span className="hero-cta-arrow" aria-hidden="true">→</span>
             <i className="hero-cta-line" aria-hidden="true" />
           </a>
-        </motion.div>
-        <motion.a className="hero-corner hero-corner-bc" href="#about" onClick={scrollTo('#about')} {...fade(1.2)}>
+        </div>
+        <a className="hero-corner hero-corner-bc" href="#about" onClick={scrollTo('#about')} style={{ '--d': '1.2s' }}>
           <span>Scroll</span>
           <span className="scroll-cue" aria-hidden="true"><i /></span>
-        </motion.a>
+        </a>
       </div>
     </section>
   )

@@ -67,11 +67,11 @@ export default function About() {
               pin: true, scrub: 0.6, onUpdate: feed,
             },
           })
-            .from(words, { opacity: 0.16, stagger: 0.05, ease: 'none' })
+            .from(words, { opacity: 0.34, stagger: 0.05, ease: 'none' })
             .to({}, { duration: 0.7 })
         } else if (motion) {
           gsap.from(words, {
-            opacity: 0.16, stagger: 0.05, ease: 'none',
+            opacity: 0.34, stagger: 0.05, ease: 'none',
             scrollTrigger: {
               trigger: el.querySelector('.about-intro'),
               start: 'top 82%', end: 'bottom 50%', scrub: 0.6,

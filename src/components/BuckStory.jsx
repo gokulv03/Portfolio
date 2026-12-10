@@ -55,7 +55,7 @@ export default function BuckStory({ ready, onBack, onNext }) {
   })
 
   return (
-    <main className={`buck${ready ? ' is-ready' : ''}`}>
+    <main id="content" className={`buck${ready ? ' is-ready' : ''}`}>
       <section className="bk-film" ref={filmRef}>
         <div className="bk-screen">
           <canvas

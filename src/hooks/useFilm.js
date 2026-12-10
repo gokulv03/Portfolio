@@ -35,14 +35,17 @@ export function useFilm({ load, cues, labels, play, value, marks = {} }) {
       sceneRef.current = createScene(canvasRef.current, {
         reduce,
         onFrame(at) {
+          // measure first, then move: the browser lays out once a frame
+          const widths = riders.map(([, el]) => el.offsetWidth)
+          const room = riders.length ? canvasRef.current.clientWidth : 0
           labels.forEach(([key], i) => {
             const [x, y] = at[key]
             tags[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
           })
-          riders.forEach(([key, el]) => {
+          riders.forEach(([key, el], i) => {
             // centred on its point, but never off the side of the screen
-            const half = el.offsetWidth / 2 + 20
-            const x = Math.max(half, Math.min(el.parentNode.clientWidth - half, at[key][0]))
+            const half = widths[i] / 2 + 20
+            const x = Math.max(half, Math.min(room - half, at[key][0]))
             el.style.transform = `translate3d(${x.toFixed(1)}px, ${at[key][1].toFixed(1)}px, 0)`
           })
         },

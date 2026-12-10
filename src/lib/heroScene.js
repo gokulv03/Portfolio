@@ -1,3 +1,5 @@
+import { createPace, paceScale } from './pace.js'
+
 /**
  * heroScene — the first page's orb, drawn as one WebGL scene over the hero:
  *
@@ -166,7 +168,7 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
   const resize = () => {
     const cw = canvas.clientWidth, ch = canvas.clientHeight
     // full screen: keep the pixel count in check on large or dense displays
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2.2e6 / Math.max(cw * ch, 1)))
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2.2e6 / Math.max(cw * ch, 1))) * paceScale()
     const w = Math.max(2, Math.round(cw * dpr)), h = Math.max(2, Math.round(ch * dpr))
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w
@@ -174,6 +176,7 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
       gl.viewport(0, 0, w, h)
     }
   }
+  const pace = createPace(resize)
   const ro = new ResizeObserver(resize)
   ro.observe(canvas)
   resize()
@@ -187,9 +190,11 @@ export function createHeroScene(canvas, { anchor, view, light, probe, pointer })
   let mx = 0, my = 0, mouseOn = 0
   const frame = (now) => {
     raf = requestAnimationFrame(frame)
-    const dt = Math.min((now - last) / 1000, 0.05)
+    const gap = now - last
+    const dt = Math.min(gap / 1000, 0.05)
     last = now
     if (!onScreen || !canvas.isConnected) return
+    pace(gap)
     if (!still) time += dt
     const cr = canvas.getBoundingClientRect()
     const ar = anchor.getBoundingClientRect()

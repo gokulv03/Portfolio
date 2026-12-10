@@ -92,7 +92,7 @@ export default function IotStory({ ready, onBack, onNext }) {
   const named = SENSORS[value.hover >= 0 ? value.hover : value.id]
 
   return (
-    <main className={`buck iot${ready ? ' is-ready' : ''}`}>
+    <main id="content" className={`buck iot${ready ? ' is-ready' : ''}`}>
       <section className="bk-film" ref={filmRef}>
         <div className="bk-screen">
           <canvas

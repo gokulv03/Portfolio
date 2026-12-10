@@ -182,7 +182,7 @@ export default function Personal({ ready, onHome }) {
   const home = (e) => { e.preventDefault(); onHome() }
 
   return (
-    <main className={`personal loves${ready ? ' is-ready' : ''}`} ref={rootRef}>
+    <main id="content" className={`personal loves${ready ? ' is-ready' : ''}`} ref={rootRef}>
       <div className="lv-glow" aria-hidden="true" />
       <DaySky rootRef={rootRef} />
 
