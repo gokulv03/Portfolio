@@ -56,7 +56,7 @@ const FLAGSHIP = [
     tags: ['STM32', 'Embedded C', 'FIR/IIR', 'Manchester', 'PWM'], repo: null,
   },
   {
-    id: '04', mini: 'iot',
+    id: '04', mini: 'iot', story: 'iot',
     title: 'Automotive IoT Monitoring System', type: 'Academic · 2022',
     metric: '<500 ms fault detection', role: 'Firmware · Telemetry',
     desc: 'A telemetry and monitoring platform for automotive environments.',
@@ -95,7 +95,7 @@ const MORE = [
 ]
 
 // fetched on hover, so a story's picture is ready when it is entered
-const STORY_SCENES = { buck: () => import('../three/buck.js'), rail: () => import('../three/rail.js'), v2v: () => import('../three/v2v.js') }
+const STORY_SCENES = { buck: () => import('../three/buck.js'), rail: () => import('../three/rail.js'), v2v: () => import('../three/v2v.js'), iot: () => import('../three/iot.js') }
 const MINIS = FLAGSHIP.map((p) => p.mini)
 
 export default function Projects({ onStory }) {

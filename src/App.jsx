@@ -16,18 +16,20 @@ import Personal          from './components/Personal.jsx'
 import BuckStory         from './components/BuckStory.jsx'
 import RailStory         from './components/RailStory.jsx'
 import V2VStory          from './components/V2VStory.jsx'
+import IotStory          from './components/IotStory.jsx'
 import Perf, { perfOn }  from './components/Perf.jsx'
 
 /* A few pages, no router: the work (/), the personal page (/personal) and
    the project stories (/work/…). */
-const PATHS = { home: '/', personal: '/personal', buck: '/work/buck-converter', rail: '/work/rail-launcher', v2v: '/work/v2v-light' }
-const STORIES = { buck: [BuckStory, 'rail'], rail: [RailStory, 'v2v'], v2v: [V2VStory, 'buck'] } // and the one each leads on to
+const PATHS = { home: '/', personal: '/personal', buck: '/work/buck-converter', rail: '/work/rail-launcher', v2v: '/work/v2v-light', iot: '/work/car-monitor' }
+const STORIES = { buck: [BuckStory, 'rail'], rail: [RailStory, 'v2v'], v2v: [V2VStory, 'iot'], iot: [IotStory, 'buck'] } // and the one each leads on to
 const TITLES = {
   home: 'Gokul Vemulapalli · Electrical Engineer',
   personal: 'Gokul Vemulapalli · Personal',
   buck: 'One circuit, drawn twice · Gokul Vemulapalli',
   rail: 'Fire only when told · Gokul Vemulapalli',
   v2v: 'Say it with light · Gokul Vemulapalli',
+  iot: 'Give a car nerves · Gokul Vemulapalli',
 }
 const pageFromUrl = () => {
   const path = window.location.pathname.replace(/\/+$/, '')

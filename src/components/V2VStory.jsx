@@ -176,7 +176,7 @@ export default function V2VStory({ ready, onBack, onNext }) {
           Academic project, 2023. The cars and the road are an illustration. The coding and the
           filter in this film are small working versions, running on this page.
         </p>
-        <StoryEnd onBack={onBack} onNext={onNext} next="Buck Converter Layout Study" href="/work/buck-converter" />
+        <StoryEnd onBack={onBack} onNext={onNext} next="Automotive IoT Monitoring System" href="/work/car-monitor" />
       </section>
     </main>
   )
