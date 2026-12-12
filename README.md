@@ -36,6 +36,7 @@ address is picked up by itself; anywhere else, set `SITE_URL`.
 | `src/lib/pace.js` | Draws fewer pixels on devices that cannot keep up |
 | `src/lib/` | The numbers and logic behind each story |
 | `public/share/` | The pictures shown when a link is shared (1200 × 630) |
+| `public/work/` | Each story's first shot, drawn on transparency, for the work list (wide and phone-shaped) |
 | `src/index.css` | All styling; design tokens are at the top |
 
 ## Notes

@@ -137,8 +137,8 @@ export default function Contact() {
 
           <div className="contact-col">
             <span className="contact-col-h"><Decode text="Navigate" /></span>
+            <a href="#projects" onClick={(e) => smoothTo(e, 'projects')}>Work</a>
             <a href="#about" onClick={(e) => smoothTo(e, 'about')}>About</a>
-            <a href="#projects" onClick={(e) => smoothTo(e, 'projects')}>Projects</a>
             <a href="#education" onClick={(e) => smoothTo(e, 'education')}>Education</a>
           </div>
         </div>
