@@ -41,8 +41,10 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { width: 100%; min-height: 100%; }
 html { scroll-padding-top: 80px; }
-/* nothing may push the page sideways (the work pictures reach past their boxes) */
-html, body { overflow-x: clip; }
+/* nothing may push the page sideways (the work pictures reach past their boxes).
+   clip, never hidden: hidden would make body a scroll box of its own and every
+   story's picture would stop staying on screen as you scroll */
+html { overflow-x: clip; }
 
 body {
   /* the visible surface is the backdrop layer (see .backdrop) */
@@ -52,7 +54,7 @@ body {
   font-weight: 400;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-anchor: none;
 }
 
