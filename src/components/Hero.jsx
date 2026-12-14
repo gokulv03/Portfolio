@@ -260,7 +260,7 @@ export default function Hero({ ready }) {
             <i className="hero-cta-line" aria-hidden="true" />
           </a>
         </div>
-        <a className="hero-corner hero-corner-bc" href="#about" onClick={scrollTo('#about')} style={{ '--d': '1.2s' }}>
+        <a className="hero-corner hero-corner-bc" href="#projects" onClick={scrollTo('#projects')} style={{ '--d': '1.2s' }}>
           <span>Scroll</span>
           <span className="scroll-cue" aria-hidden="true"><i /></span>
         </a>

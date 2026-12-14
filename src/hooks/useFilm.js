@@ -37,6 +37,7 @@ export function useFilm({ load, cues, labels, play, value, marks = {} }) {
         onFrame(at) {
           // measure first, then move: the browser lays out once a frame
           const widths = riders.map(([, el]) => el.offsetWidth)
+          if (!canvasRef.current) return
           const room = riders.length ? canvasRef.current.clientWidth : 0
           labels.forEach(([key], i) => {
             const [x, y] = at[key]
@@ -53,6 +54,8 @@ export function useFilm({ load, cues, labels, play, value, marks = {} }) {
       if (valueRef.current !== undefined) sceneRef.current.set(valueRef.current)
       sceneRef.current.setProgress(progressRef.current)
       setOn(true)
+      // the work page holds its picture of this story until now (Projects.jsx)
+      requestAnimationFrame(() => requestAnimationFrame(() => window.dispatchEvent(new Event('film:ready'))))
     }).catch(() => {})
     return () => {
       cancelled = true

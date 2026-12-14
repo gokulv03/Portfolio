@@ -4,17 +4,15 @@ import ScrollTrigger from 'gsap/ScrollTrigger'
 import SplitHeading from './SplitHeading.jsx'
 import SigLine from './SigLine.jsx'
 import Miniature from './Miniature.jsx'
-import Decode from './Decode.jsx'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const SKILLS = [
-  { title: 'Embedded Software',     tags: ['C / C++', 'STM32', 'Register-level', 'Interrupts', 'DMA', 'Timers'] },
-  { title: 'Protocols',             tags: ['CAN Bus', 'UART', 'SPI', 'I2C', 'TCP/IP', 'Modbus'] },
-  { title: 'Industrial Automation', tags: ['PLC (TIA Portal)', 'SCADA (WinCC)', 'IEC 61131-3', 'Structured Text', 'HMI'] },
-  { title: 'Simulation & Analysis', tags: ['MATLAB/Simulink', 'LTspice', 'Python (NumPy, Pandas)', 'SIL Methodology'] },
-  { title: 'Dev Tools',             tags: ['STM32CubeIDE', 'Git', 'JTAG / SWD', 'Oscilloscope', 'Doxygen'] },
-  { title: 'Methods & Languages',   tags: ['State Machines', 'Unit Testing', 'Agile', 'English C2', 'German B1→B2'] },
+  ['Embedded', 'C and C++ on STM32, register-level: interrupts, DMA, timers. CAN, UART, SPI, I2C.'],
+  ['Hardware', 'LTspice, KiCad, PCB layout and EMI, oscilloscope, JTAG / SWD.'],
+  ['Automation', 'PLC in TIA Portal (IEC 61131-3, Structured Text), SCADA and HMI in WinCC.'],
+  ['Software', 'Python with NumPy and Pandas, MATLAB / Simulink, Git, unit testing.'],
+  ['Languages', 'English fluent (C2), German B1, working towards B2.'],
 ]
 
 // [text, emphasised] runs; each word becomes a span so the copy can light up with scroll
@@ -84,38 +82,11 @@ export default function About() {
         }
 
         if (motion) {
-          // stats count up once, when they arrive
-          el.querySelectorAll('[data-count]').forEach((node) => {
-            const end = Number(node.dataset.count)
-            const state = { v: 0 }
-            node.textContent = '00'
-            gsap.to(state, {
-              v: end, duration: 1.3, ease: 'power2.out', snap: { v: 1 },
-              onUpdate: () => { node.textContent = String(state.v).padStart(2, '0') },
-              scrollTrigger: { trigger: node, start: 'top 90%', once: true },
-            })
+          gsap.from(el.querySelectorAll('.skill'), {
+            opacity: 0, y: 22, stagger: 0.06, ease: 'power2.out',
+            scrollTrigger: { trigger: el.querySelector('.skills'), start: 'top 88%', end: 'top 50%', scrub: 1.2 },
           })
         }
-
-        // each row's tags power on in sequence the first time it arrives
-        el.querySelectorAll('.skill-card').forEach((card) => {
-          ScrollTrigger.create({
-            trigger: card, start: 'top 86%', once: true,
-            onEnter: () => card.classList.add('is-lit'),
-          })
-        })
-
-        // Skill rows — staggered scrub reveal from bottom
-        gsap.from(el.querySelectorAll('.skill-card'), {
-          opacity: 0, y: 60,
-          stagger: { each: 0.08 },
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: el.querySelector('.skills-grid'),
-            start: 'top 88%', end: 'top 20%',
-            scrub: 1.5,
-          },
-        })
 
         // rebuilt on breakpoint changes, so put it back in page order
         ScrollTrigger.sort()
@@ -152,24 +123,14 @@ export default function About() {
         </div>
       </div>
 
-      <div className="about-stats">
-        <div className="stat"><b data-count="7">07</b><Decode text="Projects built" /></div>
-        <div className="stat"><b data-count="3">03</b><Decode text="Domains" /></div>
-        <div className="stat"><b>EN · DE</b><Decode text="Languages" /></div>
-      </div>
-
-      <div className="skills-grid">
-        {SKILLS.map((s) => (
-          <div className="skill-card" key={s.title}>
-            <div className="skill-card-title"><Decode text={s.title} /></div>
-            <div className="skill-tags">
-              {s.tags.map((t, i) => (
-                <span className="skill-tag" key={t} style={{ '--i': i }}>{t}</span>
-              ))}
-            </div>
+      <dl className="skills">
+        {SKILLS.map(([k, v]) => (
+          <div className="skill" key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
           </div>
         ))}
-      </div>
+      </dl>
     </section>
   )
 }

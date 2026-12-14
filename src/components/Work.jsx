@@ -15,8 +15,8 @@ export default function Work({ ready, onStory }) {
       <main id="content">
         <Hero ready={ready} />
         <Marquee />
-        <About />
         <Projects onStory={onStory} />
+        <About />
         <Education />
         <Contact />
       </main>

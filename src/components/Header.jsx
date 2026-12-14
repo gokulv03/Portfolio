@@ -26,8 +26,8 @@ const Ic = {
 /* sections of the work page: these scroll */
 const NAV = [
   { id: 'hero',      label: 'Home',      icon: 'home' },
+  { id: 'projects',  label: 'Work',      icon: 'projects' },
   { id: 'about',     label: 'About',     icon: 'about' },
-  { id: 'projects',  label: 'Projects',  icon: 'projects' },
   { id: 'education', label: 'Education', icon: 'education' },
   { id: 'contact',   label: 'Contact',   icon: 'contact' },
 ]
