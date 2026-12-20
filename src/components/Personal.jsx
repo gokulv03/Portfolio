@@ -78,6 +78,13 @@ export default function Personal({ ready, onHome }) {
         })
       })
 
+      // the five lights come on once, one after another, and stay on
+      ScrollTrigger.create({
+        trigger: '.fv',
+        start: 'top 72%',
+        once: true,
+        onEnter: () => root.querySelector('.fv').classList.add('is-lit'),
+      })
     }, root)
 
     // the scoreboards start from their first frame
@@ -365,7 +372,7 @@ export default function Personal({ ready, onHome }) {
       </section>
 
       {/* People: family and friends */}
-      <section className="lv-people" data-acc="home" data-time="23:00">
+      <section className="lv-people lv-five" data-acc="home" data-time="23:00">
         <div className="lv-copy">
           <span className="lv-tag"><time>23:00</time>Late, with my people</span>
           <h2 className="lv-title">Five who became <em>family</em></h2>
@@ -375,6 +382,8 @@ export default function Personal({ ready, onHome }) {
             Germany now.
           </p>
         </div>
+        {/* five lights: three near each other, two further off, all of them on */}
+        <div className="fv" aria-hidden="true"><i /><i /><i /><i /><i /></div>
       </section>
 
       <footer className="pj-end" data-acc="home" data-time="23:59">
