@@ -1815,41 +1815,32 @@ html.is-personal body { background: #050505; }
 /* five lights, one for each of us: they come on in turn and stay on */
 .lv-five { justify-content: space-between; gap: clamp(2rem, 6vw, 6rem); }
 .fv { position: relative; flex: 0 1 34rem; height: min(46vh, 22rem); }
+/* light and glow are one picture that only fades, and its layer exists before it
+   is needed: growing them on arrival made the scroll stall */
 .fv i {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 9px;
-  height: 9px;
-  margin: -4.5px;
-  border-radius: 50%;
-  background: #fff1db;
+  width: 78px;
+  height: 78px;
+  margin: -39px;
+  background: radial-gradient(circle closest-side, #fff1db 10.5%, rgba(239, 207, 159, 0.32) 13%, rgba(239, 207, 159, 0.08) 48%, transparent);
   opacity: 0.1;
-  transform: scale(0.5);
-  transition: opacity 1.6s ease-out var(--d), transform 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--d);
-}
-.fv i::after {
-  content: '';
-  position: absolute;
-  inset: -34px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(239, 207, 159, 0.34), rgba(239, 207, 159, 0.08) 42%, transparent 70%);
-  opacity: 0;
-  transition: opacity 2.2s ease-out var(--d);
+  transition: opacity 1.6s ease-out var(--d);
+  will-change: opacity;
 }
 .fv i:nth-child(1) { --x: 52%; --y: 60%; --d: 0.2s; }
 .fv i:nth-child(2) { --x: 66%; --y: 48%; --d: 0.9s; }
 .fv i:nth-child(3) { --x: 70%; --y: 72%; --d: 1.6s; }
 .fv i:nth-child(4) { --x: 14%; --y: 34%; --d: 2.3s; }
 .fv i:nth-child(5) { --x: 90%; --y: 14%; --d: 3s; }
-.fv.is-lit i { opacity: 1; transform: none; }
-.fv.is-lit i::after { opacity: 1; }
+.fv.is-lit i { opacity: 1; }
 @media (max-width: 880px) {
   .lv-five { flex-direction: column; align-items: stretch; justify-content: center; }
   .fv { flex: none; height: 13rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fv i, .fv i::after { transition: none; }
+  .fv i { transition: none; }
 }
 
 .pj-end {
